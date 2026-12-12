@@ -37,12 +37,10 @@ The separate [November branch build guidance](https://github.com/DyFl/LabCalcula
 
 ## Continuous integration
 
-The workflow on `main` runs JVM tests and debug builds on Windows, macOS, and Linux, then uploads debug APK workflow artifacts. It does not run Android device tests. Workflow artifacts are separate from the APK attached to a tagged release and may use different debug signing keys.
+The workflow on `main` runs JVM tests and debug builds on Windows, macOS, and Linux. Android device tests run separately. Debug APK uploads require an explicit manual opt-in and may use different signing keys. See [verification](verification.md) for the reviewed revisions and CI history.
 
-The November preview branch changes artifact upload to an explicit manual opt-in. See [verification](verification.md) for the reviewed revisions and existing CI results. No workflow is changed by this documentation update.
-
-## Full-release candidate build
+## Release build
 
 Version 1.1.0 is built with `assembleRelease`: R8 optimization enabled, `isDebuggable=false`, the everyday application ID, and no Performance profiling overlay. Release signing deliberately reuses the existing local Android debug signing configuration to preserve the certificate used by previews 1.0.1 and 1.0.2. A fresh clone normally has another debug key and must not be distributed as an interchangeable update. Verify certificate and version against the published APKs before distribution. No key or passwords are committed.
 
-The release branch retains manual opt-in APK workflow uploads; push/PR CI runs tests and builds without publishing a binary. The separately prepared GitHub draft release holds the actual reviewed APK. See [1.1.0 release evidence](releases/1.1.0.md) for the artifact, tests, and installation matrix.
+The [GitHub release](https://github.com/DyFl/LabCalculator/releases/tag/v1.1.0) provides the signed APK, SHA-256 checksum and build metadata. See [1.1.0 release evidence](releases/1.1.0.md) for testing and update compatibility.

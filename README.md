@@ -8,15 +8,13 @@ The app requires Android 7.0 or newer and works without an account or internet c
 
 ## Download and install
 
-**v1.1.0 is still a draft and is not available as a public release yet.** The latest public download is [v1.0.2 Preview 1](https://github.com/DyFl/LabCalculator/releases/tag/v1.0.2-preview.1), which predates the redesign and newer unit-handling features shown here.
-
-[Download the v1.0.2 Preview 1 APK](https://github.com/DyFl/LabCalculator/releases/download/v1.0.2-preview.1/LabCalculator-v1.0.2-preview.1.apk). Choose the APK rather than a source-code archive. Open it from your phone’s Files app and allow installation from that source if Android prompts you. The release also includes a `SHA256SUMS.txt` checksum file.
+[Download Lab Calculator v1.1.0 for Android](https://github.com/DyFl/LabCalculator/releases/download/v1.1.0/LabCalculator-v1.1.0.apk). Open the APK from your phone’s Files app and allow installation from that source if Android prompts you. The [release page](https://github.com/DyFl/LabCalculator/releases/tag/v1.1.0) includes the SHA-256 checksum and build details.
 
 If you already have Lab Calculator installed, read [Updates and signing](#updates-and-signing) before installing. **The 1.0.0 preview uses a different signing certificate and cannot be updated in place with the newer APKs.**
 
 ## Screenshots
 
-These screenshots show the redesigned **v1.1.0 release candidate** on an Android 9 emulator. The currently published 1.0.2 preview has the earlier interface.
+These screenshots show the November v1.1.0 candidate on an Android 9 emulator. The final version adds keyboard controls and more detail for results affected by rounding.
 
 <img src="docs/screenshots/release-1.1.0/dilution-result.png" alt="Dilution result: transfer 1 mL of stock and make up to 50 mL final solution volume" width="480">
 
@@ -34,7 +32,7 @@ These screenshots show the redesigned **v1.1.0 release candidate** on an Android
 | Matrix spike / matrix spike duplicate (MS/MSD) | Source concentration, spike recoveries, and RPD of the measured MS/MSD results. |
 | Molarity / mass | How much reagent to weigh from the desired molarity, final volume, and formula weight. |
 
-Copy results with their units or expand the calculation steps to check the working. Editing an input clears its previous result.
+Tap **± E** while editing a number to request a keyboard with signs and exponents. Tap **123** to return to the numeric keypad or **Done** to calculate. Copy results with their units or expand the calculation steps to check the working. Editing an input clears its previous result.
 
 Named presets let you reuse preparation settings without storing sample results or calculation history. In MS/MSD, **Next sample** clears the measurements and results while keeping the preparation settings. Presets stay on the device and are lost if app data is cleared or the app is uninstalled.
 
@@ -46,13 +44,13 @@ Each calculator has assumptions about its inputs and how results are displayed. 
 
 ## Testing
 
-Release preparation passed 100 JVM tests and the complete 57-test Android suite on both Android 9 and a Pixel 9 Pro running Android 17. A separate check of the optimized APK covered all five calculators, copying, presets, Next sample, and state restoration. Builds and lint completed with no lint errors.
+The December fixes passed 106 JVM tests and all 64 Android tests across split Android 9 runs after emulator disconnects. The earlier 57-test Android 17 run on a Pixel 9 Pro covered the November candidate.
 
 Earlier test failures and separate reruns remain documented. Device coverage is limited; TalkBack and Android 7 device checks remain outstanding. Automated tests do not establish suitability for every laboratory method. See the [detailed verification history](docs/verification.md) and [v1.1.0 release record](docs/releases/1.1.0.md) for results, warnings, and limitations.
 
 ## Updates and signing
 
-The v1.1.0 candidate retains the signing certificate used by the published 1.0.1 and 1.0.2 previews. Its package and higher version code are compatible with in-place updates that keep app storage and presets. It is optimized and non-debuggable, but the certificate is the historical Android debug certificate retained for update compatibility.
+Version 1.1.0 retains the signing certificate used by the published 1.0.1 and 1.0.2 previews. Install over either preview to retain local storage and presets. The APK is optimized and non-debuggable. It uses the historical Android debug certificate for update compatibility.
 
 **Published preview 1.0.0 has a different certificate.** Do not uninstall it or clear its data to work around an update failure if you need its saved state. No automatic migration between those certificates is provided.
 

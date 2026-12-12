@@ -45,8 +45,8 @@ TalkBack, the configured Android 7 minimum, additional physical devices, and oth
 
 ## Version and screenshot identity
 
-The latest published APK is `v1.0.2-preview.1`, Android version code `3`, from `35cff0a`. Reviewed `main` and the November branch retain that base version despite later changes. The November branch additionally defines a local `1.0.2-preview.1-optimized-local` variant. A displayed version string alone therefore does not identify the source or signer of a local build.
+At the November documentation review, the latest published APK was `v1.0.2-preview.1`, Android version code `3`, from `35cff0a`. Reviewed `main` and the November branch retained that base version despite later changes. The November branch additionally defined a local `1.0.2-preview.1-optimized-local` variant. A displayed version string alone therefore does not identify the source or signer of a local build.
 
-At the presentation checkpoint, the README's November screenshots were pinned to `71b4733`, captured November 14 from a running development build. The release README now shows captures from the exact optimized 1.1.0 APK and retains links to those earlier portrait/dark-theme images. The older `*-current.png` names refer to the September 30 checkpoint. Original images and historical notes are retained.
+At the presentation checkpoint, the README's November screenshots were pinned to `71b4733`, captured November 14 from a running development build. The release README shows the optimized November 1.1.0 candidate and retains links to those earlier portrait/dark-theme images. The older `*-current.png` names refer to the September 30 checkpoint. Original images and historical notes are retained.
 
-The presentation-only update described above made no application or release changes. Subsequent, separately authorized 1.1.0 release preparation changes the version and optimized release configuration and prepares a draft; its new evidence is recorded separately.
+The presentation-only update described above made no application or release changes. The [1.1.0 release record](releases/1.1.0.md) covers the optimized release configuration and the subsequent December fixes.
