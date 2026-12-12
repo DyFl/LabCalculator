@@ -34,7 +34,7 @@ data class ExactPercentage(
         numerator.divide(denominator, scale, RoundingMode.HALF_UP)
 
     fun formatted(scale: Int = FINAL_PERCENT_SCALE): String =
-        "${roundedValue(scale).toPlainString()}%"
+        roundedValue(scale).formatPercent(numerator.signum() * denominator.signum())
 
     private companion object {
         const val FINAL_PERCENT_SCALE = 2

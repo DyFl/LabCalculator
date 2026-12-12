@@ -6,6 +6,15 @@ import org.junit.Test
 
 class RpdCalculatorTest {
     @Test
+    fun `rounded zero and exact zero remain distinguishable`() {
+        val result = requireSuccess(RpdCalculator.calculate("100", "100.004"))
+        assertEquals("0.00% (positive before rounding)", result.formattedPercent)
+        assertTrue(result.calculationSteps.last().contains(result.formattedPercent))
+        assertEquals("0.00%", requireSuccess(RpdCalculator.calculate("100", "100.0")).formattedPercent)
+        assertEquals("0.01%", requireSuccess(RpdCalculator.calculate("100", "100.006")).formattedPercent)
+    }
+
+    @Test
     fun `10 and 12 produces 18 point 18 percent`() {
         val result = requireSuccess(RpdCalculator.calculate("10", "12"))
 

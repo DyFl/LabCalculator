@@ -58,7 +58,7 @@ object RpdCalculator {
             DISPLAY_SCALE,
             RoundingMode.HALF_UP
         )
-        val formattedPercent = "${displayedPercent.toPlainString()}%"
+        val formattedPercent = displayedPercent.formatPercent(exactNumerator.signum())
         val intermediateDisplay = formatIntermediatePercentage(exactNumerator, absoluteAverage)
         val calculationSteps = listOf(
             "Difference = |${original.toGroupedExactString()} − " +

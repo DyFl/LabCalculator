@@ -1,7 +1,9 @@
 package com.dyfl.labcalculator.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,9 +24,12 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -45,7 +50,39 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.contentDescription
 import com.dyfl.labcalculator.ui.theme.LabTabHorizontalPadding
+
+/** Reuse the title area while editing so controls never reduce the keyboard viewport. */
+internal class NumberEntryActions {
+    var calculate by mutableStateOf<(() -> Unit)?>(null)
+    var fullKeyboard by mutableStateOf(false)
+}
+
+internal val LocalNumberEntryActions = staticCompositionLocalOf<NumberEntryActions?> { null }
+
+@Composable
+private fun NumberEntryTitle(actions: NumberEntryActions) {
+    val calculate = actions.calculate
+    if (calculate == null) {
+        Text("Lab Calculator", style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold)
+        return
+    }
+    val full = actions.fullKeyboard
+    Row {
+        TextButton(
+            onClick = { actions.fullKeyboard = !actions.fullKeyboard },
+            modifier = Modifier.semantics {
+                contentDescription = if (full) "Use numeric keyboard" else
+                    "Use full keyboard for signs and exponents"
+            }
+        ) { Text(if (full) "123" else "± E") }
+        TextButton(onClick = calculate, modifier = Modifier.semantics {
+            contentDescription = "Calculate now"
+        }) { Text("Done") }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +93,7 @@ internal fun LabAppChrome(
     content: @Composable () -> Unit
 ) {
     var showCalculators by remember { mutableStateOf(false) }
+    val entryActions = remember(selectedTabIndex) { NumberEntryActions() }
     val tabsScroll = rememberScrollState()
     val tabRequesters = remember(titles.size) { List(titles.size) { BringIntoViewRequester() } }
     LaunchedEffect(selectedTabIndex) {
@@ -67,14 +105,21 @@ internal fun LabAppChrome(
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column {
             TopAppBar(
-                title = {
-                    Text("Lab Calculator", style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold)
-                },
+                title = { NumberEntryTitle(entryActions) },
                 actions = {
                     Box {
-                        IconButton(onClick = { showCalculators = true }) {
-                            Icon(LabIcons.Grid, contentDescription = "All calculators")
+                        BoxWithConstraints {
+                            if (maxWidth >= 210.dp * LocalDensity.current.fontScale) {
+                                TextButton(onClick = { showCalculators = true },
+                                    modifier = Modifier.semantics { contentDescription = "All calculators" }) {
+                                    Icon(LabIcons.Grid, contentDescription = null)
+                                    Text("All", modifier = Modifier.padding(start = 4.dp))
+                                }
+                            } else {
+                                IconButton(onClick = { showCalculators = true }) {
+                                    Icon(LabIcons.Grid, contentDescription = "All calculators")
+                                }
+                            }
                         }
                         DropdownMenu(expanded = showCalculators,
                             onDismissRequest = { showCalculators = false }) {
@@ -129,7 +174,9 @@ internal fun LabAppChrome(
                 if (tabsScroll.canScrollForward) TabEdgeFade(tabColor,
                     if (rtl) Alignment.CenterStart else Alignment.CenterEnd, fadeFromLeft = rtl)
             }
-            Box(Modifier.weight(1f)) { content() }
+            Box(Modifier.weight(1f)) {
+                CompositionLocalProvider(LocalNumberEntryActions provides entryActions) { content() }
+            }
         }
     }
 }

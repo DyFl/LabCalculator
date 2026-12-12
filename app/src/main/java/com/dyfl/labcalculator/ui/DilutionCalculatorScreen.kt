@@ -42,13 +42,15 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
     var calculated by rememberSaveable { mutableStateOf(false) }
     var errors by rememberSaveable { mutableStateOf(emptyMap<DilutionField, String>()) }
     var unitChangeMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var blockedStockUnit by rememberSaveable { mutableStateOf(false) }
     var pendingUnitName by rememberSaveable { mutableStateOf<String?>(null) }
 
-    val stockUnit = ConcentrationUnit.valueOf(stockUnitName)
-    val finalUnit = ConcentrationUnit.valueOf(finalUnitName)
-    val input = DilutionInput(stockConcentration, stockUnit, finalConcentration,
-        finalUnit, finalSolutionVolume)
+    fun stockUnit() = ConcentrationUnit.valueOf(stockUnitName)
+    fun finalUnit() = ConcentrationUnit.valueOf(finalUnitName)
+    fun currentInput() = DilutionInput(stockConcentration, stockUnit(), finalConcentration,
+        finalUnit(), finalSolutionVolume)
     // Restore exact working from original inputs, never from a rounded display string.
+    val input = currentInput()
     val result = remember(input, calculated) {
         if (calculated) DilutionCalculator.calculate(input) as? DilutionResult.Success else null
     }
@@ -71,7 +73,7 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     fun changeUnit(unit: ConcentrationUnit, stock: Boolean) {
-        val current = if (stock) stockUnit else finalUnit
+        val current = if (stock) stockUnit() else finalUnit()
         if (unit == current) return
         val value = if (stock) stockConcentration else finalConcentration
         when (val change = UnitChanges.concentrations(listOf(value), current, unit)) {
@@ -87,7 +89,10 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
                 unitChangeMessage = null
                 // Quantities are unchanged, so existing validation errors remain relevant.
             }
-            is UnitChangeResult.Blocked -> unitChangeMessage = change.message
+            is UnitChangeResult.Blocked -> {
+                blockedStockUnit = stock
+                unitChangeMessage = change.message
+            }
             UnitChangeResult.ResetRequired -> {
                 // A family reset affects both fields, including the unselected one.
                 if (stockConcentration.isBlank() && finalConcentration.isBlank()) resetConcentrations(unit)
@@ -106,9 +111,7 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
     )
 
     fun calculate() {
-        when (
-            val calculation = DilutionCalculator.calculate(input)
-        ) {
+        when (val calculation = DilutionCalculator.calculate(currentInput())) {
             is DilutionResult.Success -> {
                 calculated = true
                 errors = emptyMap()
@@ -129,10 +132,7 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
             PresetControls(
                 kind = PresetKind.DILUTION,
                 description = "Save concentrations and final volume as a preparation recipe.",
-                currentSettings = {
-                    PresetSettings.Dilution(DilutionInput(stockConcentration, stockUnit,
-                        finalConcentration, finalUnit, finalSolutionVolume))
-                },
+                currentSettings = { PresetSettings.Dilution(currentInput()) },
                 onApply = { settings ->
                     val input = (settings as PresetSettings.Dilution).input
                     stockConcentration = input.stockConcentration
@@ -148,7 +148,6 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
             )
             LabInfoRow("Stock and target need the same concentration basis. " +
                 "PPM/PPB are separate from mg/L/µg/L.")
-            UnitChangeMessage(unitChangeMessage)
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             LabConcentrationInput(
                 label = "Stock concentration (C₁)",
@@ -157,10 +156,11 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
                     stockConcentration = it
                     clearResultAndError(DilutionField.STOCK_CONCENTRATION)
                 },
-                unit = stockUnit,
+                unit = stockUnit(),
                 onUnitChange = { changeUnit(it, stock = true) },
                 error = errors[DilutionField.STOCK_CONCENTRATION]
             )
+            if (blockedStockUnit) UnitChangeMessage(unitChangeMessage)
 
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
 
@@ -171,10 +171,11 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
                     finalConcentration = it
                     clearResultAndError(DilutionField.FINAL_CONCENTRATION)
                 },
-                unit = finalUnit,
+                unit = finalUnit(),
                 onUnitChange = { changeUnit(it, stock = false) },
                 error = errors[DilutionField.FINAL_CONCENTRATION],
             )
+            if (!blockedStockUnit) UnitChangeMessage(unitChangeMessage)
 
             Spacer(modifier = Modifier.height(LabGroupSpacing))
 

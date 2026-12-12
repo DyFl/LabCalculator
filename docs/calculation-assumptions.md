@@ -1,6 +1,6 @@
 # Calculation assumptions and limits
 
-These rules describe `main` at `83bd243` and are retained by the November source preview at `71b4733`. The published `v1.0.2-preview.1` APK predates the later unit-change and dilution-display work; see [release and verification status](verification.md).
+These rules describe the current source. The timing fixes, keyboard controls and rounding safeguards below postdate the original 1.1.0 candidate. The published `v1.0.2-preview.1` APK also predates the quantity-preserving unit changes. See [release and verification status](verification.md).
 
 Check results against the applicable approved SOP, analytical method, and laboratory QA system. Automated tests do not establish suitability for every method. Validate the app for your intended use and laboratory procedures.
 
@@ -12,7 +12,11 @@ Molarity's volume selector and the standalone converter's starting selector and 
 
 Terminating dilution quantities with up to 12 significant digits are displayed exactly. Other quantities, including repeating fractions, are marked `≈` and rounded half up to six significant digits. Scientific notation is used when plain notation exceeds 16 characters. Unit selection uses the exact stock volume before display rounding. Calculation Steps retain exact stock and final volumes, with reduced fractions for nonterminating results. Copying includes the complete instruction, units, and any approximation marks. This display policy does not describe pipette capability or measurement uncertainty; no intermediate arithmetic is rounded.
 
+If rounding would make a smaller stock transfer appear equal to or larger than the total, the preparation instruction explains why it shows both exact volumes. A repeating transfer appears as a fraction. The same instruction is copied with the result.
+
 RPD uses `|A − B| / |(A + B) / 2| × 100`. A zero average is undefined. Signed results are accepted, but near-zero results and non-detects need your method's rules. The display uses two decimal places.
+
+For RPD and MS/MSD percentages, an exact zero reads `0.00%`. A nonzero percentage that rounds to zero includes its direction, for example `0.00% (negative before rounding)`. The qualifier appears in the result, copied text and final calculation step.
 
 The MS/MSD calculator assumes **the spike was added after dilution**. Enter uncorrected source, MS, and MSD results on the same dilution basis, with the spike as its final added concentration. The dilution factor only reconstructs the original source concentration. RPD compares measured concentrations, not percent recoveries. This assumes the spike volume does not materially change the native sample concentration. When the MS/MSD average is zero, RPD is shown as undefined; source concentration, recoveries, and their calculation steps remain available. There are no automatic QC pass/fail limits.
 
@@ -22,6 +26,8 @@ Arithmetic uses decimal numbers rather than binary floating point. Input accepts
 
 
 ## Additional input and workflow limits
+
+With a number field focused, tap **± E** in the top bar to request a full keyboard for signs and scientific notation. Tap **123** to return to the decimal keypad or **Done** to calculate. Available keys depend on the installed keyboard. Calculation, unit changes and preset saves read the latest entries and units together, including when two actions arrive before the next screen update.
 
 - Dilution requires a positive stock concentration and final volume; target concentration may be zero but cannot exceed stock. A calculated zero-stock transfer is arithmetic, not a validated blank-preparation procedure.
 - MS/MSD requires a positive added-spike concentration and factor. Factors below one are accepted by the implementation; confirm whether that interpretation fits the method. Signed results, negative recoveries, and recoveries above 100% are not automatically rejected.

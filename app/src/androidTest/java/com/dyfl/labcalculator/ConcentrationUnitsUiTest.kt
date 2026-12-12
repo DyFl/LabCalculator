@@ -55,6 +55,108 @@ class ConcentrationUnitsUiTest {
         compose.onNodeWithContentDescription(label).performScrollTo().performClick()
         compose.onNode(hasText(option) and hasAnyAncestor(isPopup())).performClick()
     }
+    private fun selectThenCalculate(label: String, option: String) {
+        val calculate = compose.onNodeWithText("Calculate").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action!!
+        compose.onNodeWithContentDescription(label).performScrollTo().performClick()
+        val choose = compose.onNode(hasText(option) and hasAnyAncestor(isPopup()))
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnIdle {
+            choose()
+            calculate()
+        }
+    }
+
+    @Test fun volumeChangeThenCalculateReadsCurrentLitersBeforeRecomposition() {
+        app()
+        click("Molarity")
+        value("Desired Molarity", "0.02")
+        value("Final Solution Volume", "250")
+        value("Formula Weight", "58.44")
+        selectThenCalculate("Unit for Final Solution Volume", "L")
+        expect("Final Solution Volume", "0.25")
+        compose.onNodeWithText("0.29220 g").assertExists()
+        click("Calculation Steps")
+        compose.onNodeWithText("Volume is already in liters: 0.25 L.", substring = true).assertExists()
+    }
+
+    @Test fun sharedUnitChangeThenCalculateUsesCurrentConcentrationsBeforeRecomposition() {
+        app()
+        click("MS/MSD")
+        msValues()
+        selectThenCalculate("Shared concentration unit", "PPM (parts per million)")
+        expect("Raw diluted source-sample result", "0.005")
+        compose.onNodeWithText("0.05 PPM").assertExists()
+        compose.onNodeWithText("100.00%").assertExists()
+        compose.onNodeWithText("90.00%").assertExists()
+        compose.onNodeWithText("9.52%").assertExists()
+        click("Calculation Steps")
+        compose.onNodeWithText("Original source concentration = 0.05 PPM.", substring = true).assertExists()
+    }
+
+    @Test fun dilutionEditThenCalculateValidatesTheLatestTextBeforeRecomposition() {
+        app()
+        value("Stock concentration (C₁)", "1")
+        value("Final concentration (C₂)", "200")
+        value("Final solution volume (V₂)", "50")
+        val edit = field("Final concentration (C₂)").fetchSemanticsNode()
+            .config[SemanticsActions.SetText].action!!
+        val calculate = compose.onNodeWithText("Calculate").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action!!
+        compose.runOnIdle {
+            edit(AnnotatedString("1001"))
+            calculate()
+        }
+        compose.onNodeWithText("Final concentration cannot exceed the stock concentration.").assertExists()
+        compose.onNodeWithTag("Result card: Preparation").assertDoesNotExist()
+        compose.runOnIdle {
+            edit(AnnotatedString("200"))
+            calculate()
+        }
+        compose.onNodeWithText("Transfer 10 mL of stock and make up to 50 mL final solution volume.")
+            .assertExists()
+    }
+
+    @Test fun focusedKeyboardSwitchPreservesTextAndDoneCopiesRoundedZeroContext() {
+        app()
+        click("RPD")
+        value("Original Sample Result", "100")
+        compose.onNodeWithContentDescription("Use full keyboard for signs and exponents")
+            .assertIsDisplayed().performClick()
+        expect("Original Sample Result", "100")
+        field("Original Sample Result").assertIsFocused().performTextReplacement("-1e2")
+        field("Original Sample Result").performImeAction()
+        field("Replicate Sample Result").assertIsFocused().performTextReplacement("-100.004")
+        compose.onNodeWithContentDescription("Use numeric keyboard").performClick()
+        expect("Replicate Sample Result", "-100.004")
+        compose.onNodeWithContentDescription("Calculate now").assertIsDisplayed().performClick()
+        val text = "0.00% (positive before rounding)"
+        compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Calculate now").assertDoesNotExist()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Test", "Before"))
+        compose.onNodeWithContentDescription("Copy Relative Percent Difference").performScrollTo().performClick()
+        compose.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == text }
+    }
+
+    @Test fun exactDilutionWarningSurvivesCopyAndRestoration() {
+        val restoration = StateRestorationTester(compose)
+        app(restoration)
+        value("Stock concentration (C₁)", "1")
+        value("Final concentration (C₂)", "999.99999")
+        value("Final solution volume (V₂)", "1.234567")
+        click("Calculate")
+        val text = "Rounding would hide the dilution. Use these exact volumes. " +
+            "Transfer 1.23456698765433 mL of stock and make up to 1.234567 mL final solution volume."
+        compose.onNodeWithText(text).assertExists()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(text).assertExists()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Test", "Before"))
+        compose.onNodeWithContentDescription("Copy Preparation").performScrollTo().performClick()
+        compose.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == text }
+    }
+
     private fun msValues() {
         value("Raw diluted source-sample result", "5")
         value("Sample dilution factor", "10")

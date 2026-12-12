@@ -67,7 +67,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
     var fieldErrors by rememberSaveable { mutableStateOf(emptyMap<MsMsdField, String>()) }
     var unitChangeMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingUnitName by rememberSaveable { mutableStateOf<String?>(null) }
-    val concentrationUnit = ConcentrationUnit.valueOf(concentrationUnitName)
+    fun currentUnit() = ConcentrationUnit.valueOf(concentrationUnitName)
     val sourceFocus = remember { FocusRequester() }
     val sourceRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
@@ -100,10 +100,11 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     fun concentrationUnitChanged(unit: ConcentrationUnit) {
-        if (unit == concentrationUnit) return
+        val previousUnit = currentUnit()
+        if (unit == previousUnit) return
         val concentrations = listOf(rawSourceResult, finalSpikeConcentration, msResult, msdResult)
         when (val change = UnitChanges.concentrations(
-            concentrations, concentrationUnit, unit)) {
+            concentrations, previousUnit, unit)) {
             is UnitChangeResult.Converted -> {
                 rawSourceResult = change.values[0]
                 finalSpikeConcentration = change.values[1]
@@ -161,7 +162,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
                     finalSpikeConcentration = finalSpikeConcentration,
                     msResult = msResult,
                     msdResult = msdResult,
-                    concentrationUnit = concentrationUnit
+                    concentrationUnit = currentUnit()
                 )
             )
         ) {
@@ -187,6 +188,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
+        val concentrationUnit = currentUnit()
         LabScreenHeading("MS / MSD",
             subtitle = "Spike recovery and measurement RPD")
 
@@ -201,7 +203,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
                 kind = PresetKind.MS_MSD,
                 description = "Save units, dilution factor and spike concentration for later samples.",
                 currentSettings = {
-                    PresetSettings.MsMsd(dilutionFactor, finalSpikeConcentration, concentrationUnit)
+                    PresetSettings.MsMsd(dilutionFactor, finalSpikeConcentration, currentUnit())
                 },
                 onApply = { settings ->
                     val preparation = settings as PresetSettings.MsMsd

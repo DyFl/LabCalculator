@@ -7,6 +7,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MsMsdCalculatorTest {
+    @Test fun `recoveries and measured RPD retain direction at rounded zero`() {
+        val result = MsMsdCalculator.calculate(MsMsdInput("5", "10", "50", "4.999", "5.001"))
+            as MsMsdResult.Success
+        assertEquals("0.00% (negative before rounding)", result.formattedMsRecovery)
+        assertEquals("0.00% (positive before rounding)", result.formattedMsdRecovery)
+        assertTrue(result.calculationSections[1].steps.last().contains(result.formattedMsRecovery))
+        assertTrue(result.calculationSections[2].steps.last().contains(result.formattedMsdRecovery))
+        val close = MsMsdCalculator.calculate(MsMsdInput("5", "10", "50", "5", "5.0001"))
+            as MsMsdResult.Success
+        assertEquals("0.00%", close.formattedMsRecovery)
+        assertEquals("0.00% (positive before rounding)", close.formattedMsMsdRpd)
+        assertTrue(close.calculationSections.last().steps.last().contains(close.formattedMsMsdRpd))
+    }
+
     @Test
     fun `confirmed diluted example keeps spike isolated from dilution factor`() {
         val result = calculateSuccess("5", "10", "50", "55", "50")

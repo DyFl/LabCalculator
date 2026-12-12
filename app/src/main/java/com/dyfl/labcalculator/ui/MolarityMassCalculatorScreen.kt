@@ -39,7 +39,8 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     var calculationStepsEncoded by rememberSaveable { mutableStateOf("") }
     var errors by rememberSaveable { mutableStateOf(emptyMap<MolarityMassField, String>()) }
     var unitChangeMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    val volumeUnit = MolarityVolumeUnit.valueOf(volumeUnitName)
+    fun volumeUnit() = MolarityVolumeUnit.valueOf(volumeUnitName)
+    fun currentInput() = MolarityMassInput(molarity, finalSolutionVolume, volumeUnit(), formulaWeight)
 
     fun clearResultAndError(field: MolarityMassField) {
         requiredMass = ""
@@ -49,9 +50,7 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     fun calculate() {
-        when (val result = MolarityMassCalculator.calculate(
-            MolarityMassInput(molarity, finalSolutionVolume, volumeUnit, formulaWeight)
-        )) {
+        when (val result = MolarityMassCalculator.calculate(currentInput())) {
             is MolarityMassResult.Success -> {
                 requiredMass = result.formattedMassGrams
                 calculationStepsEncoded = encodeCalculationSteps(result.calculationSteps)
@@ -72,10 +71,7 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
             PresetControls(
                 kind = PresetKind.MOLARITY_MASS,
                 description = "Save molarity, final volume and formula weight as a reagent recipe.",
-                currentSettings = {
-                    PresetSettings.MolarityMass(MolarityMassInput(
-                        molarity, finalSolutionVolume, volumeUnit, formulaWeight))
-                },
+                currentSettings = { PresetSettings.MolarityMass(currentInput()) },
                 onApply = { settings ->
                     val input = (settings as PresetSettings.MolarityMass).input
                     molarity = input.molarity
@@ -107,12 +103,13 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
                     finalSolutionVolume = it
                     clearResultAndError(MolarityMassField.FINAL_SOLUTION_VOLUME)
                 },
-                unit = volumeUnit,
+                unit = volumeUnit(),
                 options = MolarityVolumeUnit.entries,
                 unitText = { it.label },
                 onUnitChange = {
-                    if (it != volumeUnit) {
-                        when (val change = UnitChanges.metric(listOf(finalSolutionVolume), volumeUnit.metricUnit, it.metricUnit)) {
+                    val current = volumeUnit()
+                    if (it != current) {
+                        when (val change = UnitChanges.metric(listOf(finalSolutionVolume), current.metricUnit, it.metricUnit)) {
                             is UnitChangeResult.Converted -> {
                                 finalSolutionVolume = change.values.single()
                                 volumeUnitName = it.name

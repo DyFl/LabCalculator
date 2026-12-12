@@ -96,6 +96,33 @@ class ConcentrationUnitsTest {
         assertTrue(UnitChanges.concentrations(listOf("1e1000"), mg, ug) is UnitChangeResult.Blocked)
     }
 
+    @Test fun `scientific input preserves coefficient zeros needed at the scale boundary`() {
+        val values = listOf("10e1000", "-1000e1000", "1e-1000")
+        val converted = UnitChanges.concentrations(values.take(2), ConcentrationUnit.PPB,
+            ConcentrationUnit.PPM) as UnitChangeResult.Converted
+        assertEquals(0, BigDecimal("1e998").compareTo(parseLabDecimal(converted.values.first())))
+        val back = UnitChanges.concentrations(converted.values, ConcentrationUnit.PPM,
+            ConcentrationUnit.PPB) as UnitChangeResult.Converted
+        back.values.forEachIndexed { i, value ->
+            assertEquals(0, BigDecimal(values[i]).compareTo(parseLabDecimal(value)))
+        }
+        val tiny = UnitChanges.metric(values.takeLast(1), MetricUnit.LITER,
+            MetricUnit.MICROLITER) as UnitChangeResult.Converted
+        val liters = UnitChanges.metric(tiny.values, MetricUnit.MICROLITER,
+            MetricUnit.LITER) as UnitChangeResult.Converted
+        assertEquals(0, BigDecimal("1e-1000").compareTo(parseLabDecimal(liters.values.single())))
+    }
+
+    @Test fun `a full length integer with trailing zeros still fits after conversion`() {
+        val input = "1" + "0".repeat(MAX_NUMBER_INPUT_LENGTH - 1)
+        val converted = UnitChanges.metric(listOf(input), MetricUnit.GRAM,
+            MetricUnit.MILLIGRAM) as UnitChangeResult.Converted
+        assertEquals(0, BigDecimal("1e258").compareTo(parseLabDecimal(converted.values.single())))
+        val back = UnitChanges.metric(converted.values, MetricUnit.MILLIGRAM,
+            MetricUnit.GRAM) as UnitChangeResult.Converted
+        assertEquals(input, back.values.single())
+    }
+
     @Test fun `large exact quantities use parseable scientific input instead of excessive plain text`() {
         val values = (UnitChanges.concentrations(listOf("1e900", "1e-900"), mg, ug) as UnitChangeResult.Converted).values
         assertTrue(values.all { it.length <= MAX_NUMBER_INPUT_LENGTH })

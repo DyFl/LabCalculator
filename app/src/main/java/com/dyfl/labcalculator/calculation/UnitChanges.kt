@@ -21,15 +21,25 @@ internal object UnitChanges {
     private fun convert(values: List<String>, from: BigDecimal, to: BigDecimal): UnitChangeResult {
         // Build the complete replacement before exposing any changed value to the UI.
         val converted = mutableListOf<String>()
+        // All compatible factors are powers of ten. Shifting the decimal keeps the
+        // original coefficient, including zeros needed for a reverse conversion.
+        val factor = from.divide(to).stripTrailingZeros()
         for (text in values) {
             if (text.isBlank()) {
                 converted += text
                 continue
             }
             try {
-                val value = parseLabDecimal(text.trim()).multiply(from).divide(to).stripTrailingZeros()
-                val plain = value.toPlainString()
-                val replacement = if (plain.length <= MAX_NUMBER_INPUT_LENGTH) plain else value.toString()
+                val value = parseLabDecimal(text.trim()).multiply(factor)
+                val normalized = value.stripTrailingZeros()
+                val plain = normalized.toPlainString()
+                val replacement = if (plain.length <= MAX_NUMBER_INPUT_LENGTH) plain else {
+                    // Keep the coefficient when possible (10E1000 → 10E997 → 10E1000).
+                    // A long, zero-padded integer may need its shorter normalized form.
+                    val scientific = "${value.unscaledValue()}E${-value.scale()}"
+                    if (value.scale() < 0 && scientific.length <= MAX_NUMBER_INPUT_LENGTH) scientific
+                    else normalized.toString()
+                }
                 // Conversion must remain editable and supported by the same parser as calculation.
                 parseLabDecimal(replacement)
                 converted += replacement

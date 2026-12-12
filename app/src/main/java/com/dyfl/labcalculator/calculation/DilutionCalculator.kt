@@ -133,8 +133,19 @@ object DilutionCalculator {
         val transferUnit = if (useMicroliters) "µL" else "mL"
         val transferDisplay = transfer.forPreparation()
         val finalDisplay = ExactFraction.fromRatio(finalSolutionVolume, BigDecimal.ONE).forPreparation()
-        val instruction = "Transfer ${transferDisplay.text} $transferUnit of stock and make up to " +
-            "${finalDisplay.text} mL final solution volume."
+        // Independent display rounding can make a smaller transfer look equal to
+        // or larger than the final volume. Compare in mL before building copy text.
+        val displayedMl = if (useMicroliters) transferDisplay.value.movePointLeft(3)
+            else transferDisplay.value
+        val roundingConflict = finalInBase < stockInBase && displayedMl >= finalDisplay.value
+        val instruction = if (roundingConflict) {
+            "Rounding would hide the dilution. Use these exact volumes. " +
+                "Transfer ${transfer.toExactString()} $transferUnit of stock and make up to " +
+                "${finalSolutionVolume.toExactPlainString()} mL final solution volume."
+        } else {
+            "Transfer ${transferDisplay.text} $transferUnit of stock and make up to " +
+                "${finalDisplay.text} mL final solution volume."
+        }
         val calculationSteps = listOf(
             "Start with C₁V₁ = C₂V₂ and rearrange: V₁ = (C₂ × V₂) ÷ C₁.",
             "Concentration family: ${input.stockUnit.family.label}. Stock and target use the same basis; no density conversion is inferred.",
@@ -170,7 +181,7 @@ object DilutionCalculator {
             volumeFromStockMl = volumeFromStock,
             finalSolutionVolumeMl = finalSolutionVolume,
             preparationInstruction = instruction,
-            isApproximate = transferDisplay.isApproximate || finalDisplay.isApproximate,
+            isApproximate = !roundingConflict && (transferDisplay.isApproximate || finalDisplay.isApproximate),
             calculationSteps = calculationSteps
         )
     }
@@ -272,10 +283,11 @@ data class ExactFraction private constructor(
 internal const val DILUTION_DISPLAY_POLICY =
     "Terminating values up to 12 significant digits are shown exactly. Other values are marked ≈ " +
         "and rounded to 6 significant digits (half up). Scientific notation keeps long values compact. " +
+        "If rounding would hide a dilution, the instruction gives exact volumes instead. " +
         "Exact values are in Calculation Steps. Display precision does not represent pipette capability " +
         "or measurement uncertainty."
 
-private data class PreparationDisplay(val text: String, val isApproximate: Boolean)
+private data class PreparationDisplay(val value: BigDecimal, val text: String, val isApproximate: Boolean)
 
 private fun ExactFraction.forPreparation(): PreparationDisplay {
     val exact = terminatingDecimal()
@@ -290,5 +302,5 @@ private fun ExactFraction.forPreparation(): PreparationDisplay {
         normalized.movePointLeft(exponent).toExactPlainString() + "E" +
             (if (exponent >= 0) "+" else "") + exponent
     }
-    return PreparationDisplay((if (approximate) "≈ " else "") + compact, approximate)
+    return PreparationDisplay(normalized, (if (approximate) "≈ " else "") + compact, approximate)
 }

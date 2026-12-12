@@ -172,6 +172,12 @@ internal fun LabNumberTextField(
     val currentError = rememberUpdatedState(displayedError)
     val fieldRequester = remember { BringIntoViewRequester() }
     var focused by remember { mutableStateOf(false) }
+    val entryActions = LocalNumberEntryActions.current
+    DisposableEffect(focused, readOnly, entryActions, calculate) {
+        val editing = focused && !readOnly
+        if (editing) entryActions?.calculate = calculate
+        onDispose { if (editing) entryActions?.calculate = null }
+    }
     val fieldSize = remember { mutableStateOf(IntSize.Zero) }
     val ime = WindowInsets.ime
     val density = LocalDensity.current
@@ -207,7 +213,11 @@ internal fun LabNumberTextField(
         fieldModifier = Modifier.focusRequester(focusRequester).onFocusChanged {
             focused = it.isFocused
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = imeAction),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (entryActions?.fullKeyboard == true) KeyboardType.Ascii else KeyboardType.Decimal,
+            autoCorrectEnabled = false,
+            imeAction = imeAction
+        ),
         keyboardActions = KeyboardActions(
             onNext = {
                 val next = fields?.let { it.getOrNull(it.indexOf(focusRequester) + 1) }

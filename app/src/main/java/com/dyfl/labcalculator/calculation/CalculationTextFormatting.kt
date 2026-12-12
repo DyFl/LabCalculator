@@ -2,6 +2,14 @@ package com.dyfl.labcalculator.calculation
 
 import java.math.BigDecimal
 
+/** Keep the direction of a nonzero percentage in results, clipboard text and working. */
+internal fun BigDecimal.formatPercent(exactSign: Int): String {
+    val text = "${toPlainString()}%"
+    if (signum() != 0 || exactSign == 0) return text
+    val direction = if (exactSign < 0) "negative" else "positive"
+    return "$text ($direction before rounding)"
+}
+
 internal fun BigDecimal.toExactPlainString(): String {
     if (compareTo(BigDecimal.ZERO) == 0) return "0"
     return stripTrailingZeros().toPlainString()

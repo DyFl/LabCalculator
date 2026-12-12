@@ -10,6 +10,27 @@ class DilutionPreparationTest {
         DilutionCalculator.calculate(DilutionInput(stock, ConcentrationUnit.PPM,
             target, ConcentrationUnit.PPM, finalMl)) as DilutionResult.Success
 
+    @Test fun `rounding cannot instruct a transfer above the final volume`() {
+        val result = DilutionCalculator.calculate(DilutionInput("1", ConcentrationUnit.PPM,
+            "999.99999", ConcentrationUnit.PPB, "1.234567")) as DilutionResult.Success
+        assertFalse(result.isApproximate)
+        assertTrue(result.preparationInstruction.contains("Rounding would hide the dilution"))
+        assertTrue(result.preparationInstruction.contains(
+            "Transfer 1.23456698765433 mL of stock and make up to 1.234567 mL"))
+        assertTrue(result.calculationSteps.contains(result.preparationInstruction))
+    }
+
+    @Test fun `rounding cannot conceal a smaller transfer in either unit`() {
+        val micro = calculate(target = "0.9999999999999")
+        assertTrue(micro.preparationInstruction.contains("Transfer 999.9999999999 µL"))
+        val repeating = calculate(stock = "3000001", target = "3000000", finalMl = "2")
+        assertTrue(repeating.preparationInstruction.contains("Transfer 6000000/3000001 mL"))
+        assertFalse(repeating.isApproximate)
+        val roundedFinal = calculate(stock = "1.0000000000001", finalMl = "1.0000000000001")
+        assertTrue(roundedFinal.preparationInstruction.contains("make up to 1.0000000000001 mL"))
+        assertFalse(calculate(finalMl = "1.0000000000001").preparationInstruction.contains("hide"))
+    }
+
     @Test fun `unit selection uses exact volume around one mL and zero`() {
         for ((volume, transfer) in listOf("0.9999999999999" to "≈ 1000 µL",
                 "1" to "1 mL", "1.0000000000001" to "≈ 1 mL")) {
