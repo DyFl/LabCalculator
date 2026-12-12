@@ -33,7 +33,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
     var fromUnitName by rememberSaveable { mutableStateOf(MetricUnit.MILLIGRAM.name) }
     var toUnitName by rememberSaveable { mutableStateOf(MetricUnit.MICROGRAM.name) }
     var inputValue by rememberSaveable { mutableStateOf("") }
-    var convertedValue by rememberSaveable { mutableStateOf("") }
+    var convertedResult by rememberSaveable { mutableStateOf("") }
     var calculationStepsEncoded by rememberSaveable { mutableStateOf("") }
     var inputError by rememberSaveable { mutableStateOf<String?>(null) }
     var unitChangeMessage by rememberSaveable { mutableStateOf<String?>(null) }
@@ -41,22 +41,24 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
 
     val category = UnitCategory.valueOf(categoryName)
     val categoryUnits = MetricUnit.forCategory(category)
-    val fromUnit = MetricUnit.valueOf(fromUnitName)
-    val toUnit = MetricUnit.valueOf(toUnitName)
+    // Two actions can run before recomposition. Read the units alongside the current input.
+    fun startingUnit() = MetricUnit.valueOf(fromUnitName)
+    fun destinationUnit() = MetricUnit.valueOf(toUnitName)
 
     fun clearResult(clearError: Boolean = false) {
-        convertedValue = ""
+        convertedResult = ""
         calculationStepsEncoded = ""
         if (clearError) inputError = null
         unitChangeMessage = null
     }
 
     fun changeStartingUnit(unit: MetricUnit, swap: Boolean = false) {
+        val fromUnit = startingUnit()
         if (unit == fromUnit && !swap) return
         when (val change = UnitChanges.metric(listOf(inputValue), fromUnit, unit)) {
             is UnitChangeResult.Converted -> {
                 inputValue = change.values.single()
-                if (swap) toUnitName = fromUnitName
+                if (swap) toUnitName = fromUnit.name
                 fromUnitName = unit.name
                 clearResult()
             }
@@ -85,15 +87,16 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
     )
 
     fun calculate() {
-        when (val result = UnitConverter.convert(inputValue, fromUnit, toUnit)) {
+        val toUnit = destinationUnit()
+        when (val result = UnitConverter.convert(inputValue, startingUnit(), toUnit)) {
             is UnitConversionResult.Success -> {
-                convertedValue = result.formattedValue
+                convertedResult = "${result.formattedValue} ${toUnit.symbol}"
                 calculationStepsEncoded = encodeCalculationSteps(result.calculationSteps)
                 inputError = null
             }
 
             is UnitConversionResult.Invalid -> {
-                convertedValue = ""
+                convertedResult = ""
                 calculationStepsEncoded = ""
                 inputError = result.message
             }
@@ -109,7 +112,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
             PresetControls(
                 kind = PresetKind.UNIT_CONVERSION,
                 description = "Save a starting and destination unit pair.",
-                currentSettings = { PresetSettings.Conversion(fromUnit, toUnit) },
+                currentSettings = { PresetSettings.Conversion(startingUnit(), destinationUnit()) },
                 onApply = { settings ->
                     val conversion = settings as PresetSettings.Conversion
                     categoryName = conversion.fromUnit.category.name
@@ -126,7 +129,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                 options = UnitCategory.entries,
                 buttonText = { it.displayName },
                 onSelected = { selectedCategory ->
-                    if (selectedCategory == category) return@LabDropdown
+                    if (selectedCategory.name == categoryName) return@LabDropdown
                     if (inputValue.isBlank()) resetCategory(selectedCategory)
                     else pendingCategoryName = selectedCategory.name
                 },
@@ -138,7 +141,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
             UnitChangeMessage(unitChangeMessage)
             LabDropdown(
                 label = "Starting unit",
-                selected = fromUnit,
+                selected = startingUnit(),
                 options = categoryUnits,
                 buttonText = { "${it.displayName} (${it.symbol})" },
                 onSelected = { changeStartingUnit(it) },
@@ -147,17 +150,17 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             LabSwapUnitsButton(onClick = {
-                changeStartingUnit(toUnit, swap = true)
+                changeStartingUnit(destinationUnit(), swap = true)
             })
 
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             LabDropdown(
                 label = "Destination unit",
-                selected = toUnit,
+                selected = destinationUnit(),
                 options = categoryUnits,
                 buttonText = { "${it.displayName} (${it.symbol})" },
                 onSelected = {
-                    if (it != toUnit) {
+                    if (it != destinationUnit()) {
                         toUnitName = it.name
                         clearResult()
                     }
@@ -175,7 +178,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                     clearResult(clearError = true)
                 },
                 modifier = Modifier.fillMaxWidth(),
-                suffix = fromUnit.symbol,
+                suffix = startingUnit().symbol,
                 error = inputError,
                 imeAction = ImeAction.Done
             )
@@ -184,17 +187,14 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
 
             LabCalculateActions(onClear = {
                 inputValue = ""
-                convertedValue = ""
-                calculationStepsEncoded = ""
-                inputError = null
-                unitChangeMessage = null
+                clearResult(clearError = true)
                 pendingCategoryName = null
             })
         }
 
-        if (convertedValue.isNotEmpty()) {
+        if (convertedResult.isNotEmpty()) {
             Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabResultCard(label = "Converted result", value = "$convertedValue ${toUnit.symbol}")
+            LabResultCard(label = "Converted result", value = convertedResult)
         }
 
         if (calculationStepsEncoded.isNotEmpty()) {
@@ -204,7 +204,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
             )
         }
         Spacer(modifier = Modifier.height(LabGroupSpacing))
-        UnitConversionEquationCard(fromUnit, toUnit)
+        UnitConversionEquationCard(startingUnit(), destinationUnit())
     }
 }
 

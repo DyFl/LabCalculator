@@ -287,6 +287,54 @@ class ConcentrationUnitsUiTest {
         assertTrue(store.load(PresetKind.MS_MSD) is PresetLoadResult.PartiallyAvailable)
     }
 
+    @Test fun twoSwapsBeforeRecompositionRestoreTheOriginalQuantityAndUnits() {
+        app()
+        click("Unit conversions")
+        value("Value to convert", "2")
+        click("Calculate")
+        compose.onNodeWithText("2000 µg").assertExists()
+
+        val swap = compose.onNodeWithContentDescription("Swap units").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action!!
+        // Separate performClick calls would wait for recomposition between taps.
+        compose.runOnIdle {
+            swap()
+            swap()
+        }
+
+        expect("Value to convert", "2")
+        compose.onNodeWithContentDescription("Starting unit").assertTextContains("milligrams (mg)")
+        compose.onNodeWithContentDescription("Destination unit").assertTextContains("micrograms (µg)")
+        compose.onNodeWithTag("Result card: Converted result").assertDoesNotExist()
+        compose.onNodeWithText("Calculation Steps").assertDoesNotExist()
+    }
+
+    @Test fun swapThenCalculateBeforeRecompositionUsesSwappedUnitsForResultStepsAndCopy() {
+        app()
+        click("Unit conversions")
+        value("Value to convert", "2")
+        val swap = compose.onNodeWithContentDescription("Swap units").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action!!
+        val calculate = compose.onNodeWithText("Calculate").fetchSemanticsNode()
+            .config[SemanticsActions.OnClick].action!!
+        compose.runOnIdle {
+            swap()
+            calculate()
+        }
+
+        expect("Value to convert", "2000")
+        compose.onNodeWithContentDescription("Starting unit").assertTextContains("micrograms (µg)")
+        compose.onNodeWithContentDescription("Destination unit").assertTextContains("milligrams (mg)")
+        compose.onNodeWithText("2 mg").assertExists()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Test", "Before"))
+        compose.onNodeWithContentDescription("Copy Converted result").performScrollTo().performClick()
+        compose.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "2 mg" }
+        click("Calculation Steps")
+        compose.onNodeWithText("Conversion factor: 1 µg = 0.001 mg.", substring = true).assertExists()
+        compose.onNodeWithText("Result = 2 mg.", substring = true).assertExists()
+    }
+
     @Test fun molarityAndConverterPreserveQuantitiesAndRejectInvalidUnitChanges() {
         app()
         click("Molarity")
