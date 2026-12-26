@@ -43,6 +43,6 @@ The workflow on `main` runs JVM tests and debug builds on Windows, macOS, and Li
 
 ## Release build
 
-Version 1.1.0 is built with `assembleRelease`: R8 optimization enabled, `isDebuggable=false`, the everyday application ID, and no Performance profiling overlay. Release signing deliberately reuses the existing local Android debug signing configuration to preserve the certificate used by previews 1.0.1 and 1.0.2. A fresh clone normally has another debug key and must not be distributed as an interchangeable update. Verify certificate and version against the published APKs before distribution. No key or passwords are committed.
+The [1.2.0 candidate](releases/1.2.0.md) uses `assembleRelease` with R8 optimization, `isDebuggable=false`, the regular application ID and no Performance profiling overlay. Release signing deliberately reuses the existing local Android debug signing configuration to preserve the certificate used by version 1.1.0 and previews 1.0.1 and 1.0.2. A fresh clone normally has another debug key and must not be distributed as an interchangeable update. Verify certificate and version against the published APKs before distribution. No key or passwords are committed.
 
 The [GitHub release](https://github.com/DyFl/LabCalculator/releases/tag/v1.1.0) provides the signed APK, SHA-256 checksum and build metadata. See [1.1.0 release evidence](releases/1.1.0.md) for testing and update compatibility.

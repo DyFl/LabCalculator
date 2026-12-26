@@ -1,6 +1,6 @@
 # Spectrum for Android
 
-This is the development preview of the five existing calculators. The public v1.1.0 APK predates this design.
+This December 12 record covers the development preview of the five existing calculators. The public v1.1.0 APK predates this design.
 
 ## Try it alongside the published app
 
@@ -53,4 +53,4 @@ The isolated debug package was tested on BlueStacks Pie64 running Android 9. The
 
 Several early runs were interrupted when BlueStacks disconnected. A tab-switching failure during layout work was fixed before the complete run. At 200% text, the first run passed 12 of 13 checks. The remaining test tried to tap a menu item outside the visible part of the dropdown. The test now scrolls to it and checks that the menu closes. The 13-test rerun used the same app APK.
 
-The standalone release smoke runner compiled. It targets the ordinary installed package and changes its active inputs, so it was not run against the existing installation. A physical phone, TalkBack, Android 7 and the optimized release build have not been verified for Spectrum. No release was published.
+The standalone release smoke runner compiled. It targets the ordinary installed package and changes its active inputs, so it was not run against the existing installation. A physical phone, TalkBack, Android 7 and the optimized release build have not been verified for Spectrum. For subsequent release checks see the [1.2.0 record](releases/1.2.0.md).

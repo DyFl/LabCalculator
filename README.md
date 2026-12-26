@@ -12,11 +12,11 @@ The app requires Android 7.0 or newer and works without an account or internet c
 
 If you already have Lab Calculator installed, read [Updates and signing](#updates-and-signing) before installing. **The 1.0.0 preview uses a different signing certificate and cannot be updated in place with the newer APKs.**
 
-## Spectrum development preview
+## Spectrum 1.2.0 release candidate
 
-The [Spectrum preview and screenshot gallery](docs/spectrum-checkpoint.md) show the updated Android interface in this checkout. The download above is still v1.1.0. Spectrum moves calculator selection to the bottom, shows results above the form, and groups saved settings under **Presets**. See the [build instructions](docs/technical-information.md#build-from-source) to try it alongside a published installation.
+The [1.2.0 release candidate](docs/releases/1.2.0.md) brings Spectrum to all five calculators. See the [light and dark gallery](docs/spectrum-checkpoint.md#emulator-screenshots). The public download above remains v1.1.0 until publication. The [separate Spectrum debug preview](docs/technical-information.md#build-from-source) has its own storage. Re-enter any recipes you want to keep in the regular app before removing the preview.
 
-## Screenshots
+## Published 1.1.0 screenshots
 
 These screenshots show the November v1.1.0 candidate on an Android 9 emulator. The final version adds keyboard controls and more detail for results affected by rounding.
 
