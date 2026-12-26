@@ -8,23 +8,19 @@ The app requires Android 7.0 or newer and works without an account or internet c
 
 ## Download and install
 
-[Download Lab Calculator v1.1.0 for Android](https://github.com/DyFl/LabCalculator/releases/download/v1.1.0/LabCalculator-v1.1.0.apk). Open the APK from your phone’s Files app and allow installation from that source if Android prompts you. The [release page](https://github.com/DyFl/LabCalculator/releases/tag/v1.1.0) includes the SHA-256 checksum and build details.
+[Download Lab Calculator v1.2.0 for Android](https://github.com/DyFl/LabCalculator/releases/download/v1.2.0/LabCalculator-v1.2.0.apk). Open the APK from your phone’s Files app and allow installation from that source if Android prompts you. The [release page](https://github.com/DyFl/LabCalculator/releases/tag/v1.2.0) includes the SHA-256 checksum and build details.
 
 If you already have Lab Calculator installed, read [Updates and signing](#updates-and-signing) before installing. **The 1.0.0 preview uses a different signing certificate and cannot be updated in place with the newer APKs.**
 
-## Spectrum 1.2.0 release candidate
+## Spectrum
 
-The [1.2.0 release candidate](docs/releases/1.2.0.md) brings Spectrum to all five calculators. See the [light and dark gallery](docs/spectrum-checkpoint.md#emulator-screenshots). The public download above remains v1.1.0 until publication. The [separate Spectrum debug preview](docs/technical-information.md#build-from-source) has its own storage. Re-enter any recipes you want to keep in the regular app before removing the preview.
+[Version 1.2.0](docs/releases/1.2.0.md) brings Spectrum to all five calculators. The bottom tabs keep every calculator in reach, and results appear above the inputs. Open **Presets** to review saved settings.
 
-## Published 1.1.0 screenshots
+<img src="docs/screenshots/spectrum/dilution-light.png" width="270" alt="Dilution result with stock transfer and final volume"> <img src="docs/screenshots/spectrum/ms-msd-dark.png" width="270" alt="MS/MSD recoveries, RPD and QC summary">
 
-These screenshots show the November v1.1.0 candidate on an Android 9 emulator. The final version adds keyboard controls and more detail for results affected by rounding.
+[All five calculators in light and dark themes](docs/spectrum-checkpoint.md#emulator-screenshots) · [Release notes](docs/releases/1.2.0.md)
 
-<img src="docs/screenshots/release-1.1.0/dilution-result.png" alt="Dilution result: transfer 1 mL of stock and make up to 50 mL final solution volume" width="480">
-
-<img src="docs/screenshots/release-1.1.0/ms-msd-result.png" alt="MS/MSD results showing source concentration, spike recoveries, and RPD" width="480">
-
-[More screenshots, including portrait and dark-theme views](docs/instrument-design.md#current-screenshots) · [Release notes and screenshot details](docs/releases/1.1.0.md)
+These screenshots come from the Spectrum development preview. If you installed that separate preview, re-enter any recipes you want to keep in the regular app before removing the preview.
 
 ## Five calculators
 
@@ -48,15 +44,11 @@ Each calculator has assumptions about its inputs and how results are displayed. 
 
 ## Testing
 
-The Spectrum debug build passed 111 JVM tests and all 65 Android tests in a single run on an Android 9 emulator at 360 dp with 130% text. See the [Spectrum verification notes](docs/spectrum-checkpoint.md#verification).
-
-The December fixes for the previous interface passed 106 JVM tests and all 64 Android tests across split Android 9 runs after emulator disconnects. The earlier 57-test Android 17 run on a Pixel 9 Pro covered the November candidate.
-
-Earlier test failures and separate reruns remain documented. Device coverage is limited; TalkBack and Android 7 device checks remain outstanding. Automated tests do not establish suitability for every laboratory method. See the [detailed verification history](docs/verification.md) and [v1.1.0 release record](docs/releases/1.1.0.md) for results, warnings, and limitations.
+Version 1.2.0 passed 111 JVM tests. An isolated debug build passed all 67 Android tests on an Android 9 emulator at 360 dp with 130% text. The signed APK passed an in-place upgrade from 1.1.0 and smoke checks of all five calculators. See the [1.2.0 verification record](docs/releases/1.2.0.md#verification) for reruns and remaining device coverage gaps.
 
 ## Updates and signing
 
-Version 1.1.0 retains the signing certificate used by the published 1.0.1 and 1.0.2 previews. Install over either preview to retain local storage and presets. The APK is optimized and non-debuggable. It uses the historical Android debug certificate for update compatibility.
+Version 1.2.0 retains the signing certificate used by 1.1.0 and the 1.0.1 and 1.0.2 previews. Install over any of these versions to retain local storage and presets. The APK is optimized and non-debuggable. It uses the historical Android debug certificate for update compatibility.
 
 **Published preview 1.0.0 has a different certificate.** Do not uninstall it or clear its data to work around an update failure if you need its saved state. No automatic migration between those certificates is provided.
 
