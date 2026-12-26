@@ -4,6 +4,17 @@ import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 
+enum class MolarityUnit(val label: String, internal val molesPerLiter: BigDecimal) {
+    MOLAR("M", BigDecimal.ONE),
+    MILLIMOLAR("mM", BigDecimal("0.001")),
+    MICROMOLAR("µM", BigDecimal("0.000001"))
+}
+
+enum class WeighingUnit(val label: String, internal val perGram: BigDecimal) {
+    GRAM("g", BigDecimal.ONE),
+    MILLIGRAM("mg", BigDecimal("1000"))
+}
+
 enum class MolarityVolumeUnit(val metricUnit: MetricUnit) {
     MILLILITER(MetricUnit.MILLILITER),
     LITER(MetricUnit.LITER);
@@ -24,7 +35,9 @@ data class MolarityMassInput(
     val molarity: String,
     val finalSolutionVolume: String,
     val volumeUnit: MolarityVolumeUnit,
-    val formulaWeight: String
+    val formulaWeight: String,
+    val molarityUnit: MolarityUnit = MolarityUnit.MOLAR,
+    val weighingUnit: WeighingUnit = WeighingUnit.GRAM
 )
 
 data class MolarityMassError(val field: MolarityMassField, val message: String)
@@ -33,7 +46,7 @@ sealed interface MolarityMassResult {
     data class Success(
         val exactMassGrams: BigDecimal,
         val volumeLiters: BigDecimal,
-        val formattedMassGrams: String,
+        val formattedMass: String,
         val calculationSteps: List<String>
     ) : MolarityMassResult
 
@@ -47,19 +60,19 @@ object MolarityMassCalculator {
     fun calculate(input: MolarityMassInput): MolarityMassResult {
         val errors = mutableListOf<MolarityMassError>()
         val molarity = parseNumber(
-            input.molarity, MolarityMassField.MOLARITY, "desired molarity", errors
+            input.molarity, MolarityMassField.MOLARITY, "target molarity", errors
         )
         val volume = parseNumber(
             input.finalSolutionVolume, MolarityMassField.FINAL_SOLUTION_VOLUME,
             "final solution volume", errors
         )
         val formulaWeight = parseNumber(
-            input.formulaWeight, MolarityMassField.FORMULA_WEIGHT, "formula weight", errors
+            input.formulaWeight, MolarityMassField.FORMULA_WEIGHT, "molar mass", errors
         )
 
         if (molarity != null && molarity < BigDecimal.ZERO) {
             errors += MolarityMassError(
-                MolarityMassField.MOLARITY, "Desired molarity cannot be negative."
+                MolarityMassField.MOLARITY, "Target molarity cannot be negative."
             )
         }
         if (volume != null && volume <= BigDecimal.ZERO) {
@@ -70,7 +83,7 @@ object MolarityMassCalculator {
         }
         if (formulaWeight != null && formulaWeight <= BigDecimal.ZERO) {
             errors += MolarityMassError(
-                MolarityMassField.FORMULA_WEIGHT, "Formula weight must be greater than zero."
+                MolarityMassField.FORMULA_WEIGHT, "Molar mass must be greater than zero."
             )
         }
         if (errors.isNotEmpty()) return MolarityMassResult.Invalid(errors)
@@ -79,23 +92,31 @@ object MolarityMassCalculator {
         checkNotNull(volume)
         checkNotNull(formulaWeight)
         val volumeLiters = input.volumeUnit.toLiters(volume)
-        val mass = molarity.multiply(volumeLiters).multiply(formulaWeight)
-        val formattedMass = formatMass(mass)
-        val steps = listOf(
+        val molar = molarity.multiply(input.molarityUnit.molesPerLiter)
+        val mass = molar.multiply(volumeLiters).multiply(formulaWeight)
+        val output = mass.multiply(input.weighingUnit.perGram)
+        val formattedMass = formatMass(output)
+        val steps = mutableListOf(
             when (input.volumeUnit) {
                 MolarityVolumeUnit.MILLILITER ->
                     "Convert volume: ${exactDisplay(volume)} mL ÷ 1,000 = " +
                         "${exactDisplay(volumeLiters)} L."
                 MolarityVolumeUnit.LITER ->
                     "Volume is already in liters: ${exactDisplay(volumeLiters)} L."
-            },
-            "Mass = M × V × FW.",
-            "Mass = ${exactDisplay(molarity)} mol/L × ${exactDisplay(volumeLiters)} L × " +
-                "${exactDisplay(formulaWeight)} g/mol.",
-            "Cancel mol and L: Mass = ${exactDisplay(mass)} g before display rounding.",
-            "Required Mass = $formattedMass g" +
-                if (mass.signum() == 0) "." else " (5 significant figures)."
+            }
         )
+        if (input.molarityUnit != MolarityUnit.MOLAR) {
+            steps += "${exactDisplay(molarity)} ${input.molarityUnit.label} = ${exactDisplay(molar)} mol/L."
+        }
+        steps += "Mass = M × V × FW."
+        steps += "Mass = ${exactDisplay(molar)} mol/L × ${exactDisplay(volumeLiters)} L × " +
+            "${exactDisplay(formulaWeight)} g/mol."
+        steps += "Cancel mol and L: Mass = ${exactDisplay(mass)} g before display rounding."
+        if (input.weighingUnit == WeighingUnit.MILLIGRAM) {
+            steps += "${exactDisplay(mass)} g × 1,000 mg/g = ${exactDisplay(output)} mg."
+        }
+        steps += "Mass to weigh = $formattedMass ${input.weighingUnit.label}" +
+            if (mass.signum() == 0) "." else " (5 significant figures)."
         return MolarityMassResult.Success(mass, volumeLiters, formattedMass, steps)
     }
 

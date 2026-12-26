@@ -19,7 +19,9 @@ enum class ConcentrationUnit(
     MILLIGRAM_PER_LITER("mg/L", "mg/L (milligrams per liter)", ConcentrationFamily.MASS_PER_VOLUME,
         MetricUnit.MILLIGRAM_PER_LITER.baseUnitMultiplier.divide(MetricUnit.MICROGRAM_PER_LITER.baseUnitMultiplier)),
     MICROGRAM_PER_LITER("µg/L", "µg/L (micrograms per liter)", ConcentrationFamily.MASS_PER_VOLUME,
-        BigDecimal.ONE);
+        BigDecimal.ONE),
+    NANOGRAM_PER_LITER("ng/L", "ng/L (nanograms per liter)", ConcentrationFamily.MASS_PER_VOLUME,
+        MetricUnit.NANOGRAM_PER_LITER.baseUnitMultiplier.divide(MetricUnit.MICROGRAM_PER_LITER.baseUnitMultiplier));
 
     val baseUnit: ConcentrationUnit
         get() = if (family == ConcentrationFamily.PARTS_PER) PPB else MICROGRAM_PER_LITER

@@ -3,6 +3,7 @@ package com.dyfl.labcalculator.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,14 +49,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
@@ -76,18 +78,7 @@ import androidx.compose.runtime.snapshotFlow
 
 private const val REJECTED_NUMBER_INPUT = "Input too long"
 
-@Composable
-internal fun LabScreenHeading(title: String, subtitle: String? = null) {
-    Text(title, modifier = Modifier.fillMaxWidth().testTag("Calculator heading").semantics { heading() },
-        style = MaterialTheme.typography.headlineSmall, color = LabText)
-    if (subtitle != null) {
-        Text(subtitle, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-            style = MaterialTheme.typography.bodyMedium,
-            color = LabMutedText)
-    }
-}
-
-/** Filled fields use a single indicator for focus/errors and a full-width supporting-text slot. */
+/** Keep the numeric column aligned, and stack the label when space is tight. */
 @Composable
 internal fun UnitField(
     value: String,
@@ -105,42 +96,66 @@ internal fun UnitField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
-    Column(modifier) {
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = label },
-            // Labels and their containers grow instead of truncating at large text sizes.
-            label = { Text(label, style = MaterialTheme.typography.bodySmall) },
-            placeholder = placeholder?.let { text -> { Text(text) } },
-            trailingIcon = unitControl ?: unit?.let { suffix ->
-                {
-                    Text(suffix, modifier = Modifier.padding(horizontal = 12.dp),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            readOnly = readOnly,
-            singleLine = singleLine,
-            shape = LabControlShape,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = LabText, textAlign = TextAlign.Start),
-            isError = error != null,
-            supportingText = (error ?: supportingText)?.let { message ->
-                { Text(message, style = MaterialTheme.typography.bodySmall,
-                    color = if (error != null) LabError else MaterialTheme.colorScheme.onSurfaceVariant) }
-            },
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = LabInputBackground,
-                unfocusedContainerColor = LabInputBackground,
-                disabledContainerColor = LabInputBackground,
-                errorContainerColor = LabInputBackground,
-                unfocusedIndicatorColor = MaterialTheme.colorScheme.outline,
-                focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                errorIndicatorColor = LabError
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale
+        val stacked = maxWidth < 320.dp * scale
+        val labelContent: @Composable (Modifier) -> Unit = { labelModifier ->
+            Text(label, labelModifier, style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Medium, color = LabText)
+        }
+        val editor: @Composable (Modifier) -> Unit = { editorModifier ->
+            TextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = fieldModifier.then(editorModifier).semantics {
+                    contentDescription = label
+                    if (error != null) this.error(error)
+                },
+                placeholder = placeholder?.let { text -> { Text(text) } },
+                trailingIcon = unitControl ?: unit?.let { suffix ->
+                    {
+                        Text(suffix, modifier = Modifier.padding(horizontal = 12.dp),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                readOnly = readOnly,
+                singleLine = singleLine,
+                shape = LabControlShape,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = LabText,
+                    textAlign = if (readOnly) TextAlign.Start else TextAlign.End,
+                    fontFeatureSettings = "tnum", fontWeight = FontWeight.SemiBold),
+                isError = error != null,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = LabInputBackground,
+                    unfocusedContainerColor = LabInputBackground,
+                    disabledContainerColor = LabInputBackground,
+                    errorContainerColor = LabInputBackground,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    errorIndicatorColor = LabError
+                )
             )
-        )
+        }
+        Column {
+            if (stacked) {
+                labelContent(Modifier.padding(bottom = 5.dp))
+                editor(Modifier.fillMaxWidth())
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    labelContent(Modifier.weight(if (readOnly) 0.59f else 1.16f))
+                    editor(Modifier.weight(1f))
+                }
+            }
+            (error ?: supportingText)?.let { message ->
+                Text(message, Modifier.padding(top = 5.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (error != null) LabError else LabMutedText)
+            }
+        }
     }
 }
 
@@ -275,7 +290,7 @@ internal fun <T> LabNumberWithUnit(
         })
 }
 
-/** Read-only selectors use the same tonal surface and floating label. */
+/** Read-only selectors use the same tonal surface and persistent label. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun <T> LabDropdown(

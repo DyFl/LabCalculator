@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -42,6 +45,8 @@ import com.dyfl.labcalculator.ui.theme.LabRelatedFieldSpacing
 import com.dyfl.labcalculator.ui.theme.LabSectionHeadingSpacing
 import com.dyfl.labcalculator.ui.theme.LabGroupSpacing
 import com.dyfl.labcalculator.ui.theme.LabBlue
+import com.dyfl.labcalculator.ui.theme.LabActionShape
+import com.dyfl.labcalculator.ui.theme.LocalSpectrum
 import com.dyfl.labcalculator.ui.theme.LabCalculatorTheme
 import com.dyfl.labcalculator.ui.theme.LabMutedText
 import com.dyfl.labcalculator.ui.theme.LabText
@@ -189,16 +194,8 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
         val concentrationUnit = currentUnit()
-        LabScreenHeading("MS / MSD",
-            subtitle = "Spike recovery and measurement RPD")
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        LabInfoRow("All concentrations are in ${concentrationUnit.label}.")
-        LabInfoRow(MS_MSD_BASIS_GUIDANCE)
-        Spacer(modifier = Modifier.height(LabFieldSpacing))
-
-        LabInputsCard {
+        val hasResult = originalSourceConcentration.isNotEmpty()
+        LabScreenHeading("MS / MSD", subtitle = "Matrix spike and matrix spike duplicate", presets = {
             PresetControls(
                 kind = PresetKind.MS_MSD,
                 description = "Save units, dilution factor and spike concentration for later samples.",
@@ -214,9 +211,32 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
                     fieldErrors = emptyMap()
                 }
             )
-            Text("Preparation settings", modifier = Modifier.padding(bottom = LabSectionHeadingSpacing).semantics { heading() },
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold)
+        }) {
+            if (hasResult) {
+                Spacer(Modifier.height(LabFieldSpacing))
+                MsMsdResultSummary(originalSourceConcentration, msRecovery, msdRecovery,
+                    msMsdRpd, rpdUnavailableReason,
+                    preparation = "${dilutionFactor}× dilution · $finalSpikeConcentration ${concentrationUnit.label} added after dilution")
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = ::nextSample,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = LabActionShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.White,
+                        contentColor = LocalSpectrum.current.tone)
+                ) { Text("Next sample") }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        LabInputsCard {
+            LabFormHeading("Preparation settings", onClear = {
+                dilutionFactor = "1"
+                finalSpikeConcentration = ""
+                concentrationUnitName = ConcentrationUnit.PPB.name
+                clearMeasurements()
+                fieldErrors = emptyMap()
+            })
             LabDropdown(
                 label = "Shared concentration unit",
                 selected = concentrationUnit,
@@ -225,13 +245,13 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
                 menuText = { it.description },
                 onSelected = ::concentrationUnitChanged,
                 modifier = Modifier.fillMaxWidth(),
-                supportingText = "${concentrationUnit.family.label}. Applies to source, spike, MS and MSD."
+                supportingText = "All concentrations are in ${concentrationUnit.label}."
             )
             UnitChangeMessage(unitChangeMessage)
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             MsMsdInputField(
                 label = "Sample dilution factor",
-                supportingText = "Positive factors, including decimals, are accepted.",
+                supportingText = "Use 1 for undiluted or 10 for a tenfold dilution. Applies only to the unspiked result.",
                 value = dilutionFactor,
                 onValueChange = {
                     dilutionFactor = it
@@ -242,9 +262,9 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(LabGroupSpacing))
             MsMsdInputField(
-                label = "Final spike concentration added",
+                label = "Added spike concentration",
                 supportingText =
-                    "Added to each diluted aliquot after dilution.",
+                    "Enter the spike contribution in each final aliquot, excluding native analyte.",
                 value = finalSpikeConcentration,
                 onValueChange = {
                     finalSpikeConcentration = it
@@ -255,13 +275,14 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
             )
 
             Spacer(modifier = Modifier.height(LabGroupSpacing))
-            // Include the heading so a wrapped floating label cannot sit under the tab bar.
+            LabInfoRow(MS_MSD_BASIS_GUIDANCE)
+            Spacer(Modifier.height(LabRelatedFieldSpacing))
             Column(Modifier.bringIntoViewRequester(sourceRequester)) {
                 Text("Measurements", modifier = Modifier.padding(bottom = LabSectionHeadingSpacing).semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold)
                 MsMsdInputField(
-                    label = "Raw diluted source-sample result",
+                    label = "Unspiked sample concentration",
                     supportingText = "Before applying the dilution factor.",
                     value = rawSourceResult,
                     onValueChange = {
@@ -275,7 +296,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
             }
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             MsMsdInputField(
-                label = "Literal MS result",
+                label = "Measured MS concentration",
                 value = msResult,
                 onValueChange = {
                     msResult = it
@@ -287,7 +308,7 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             MsMsdInputField(
-                label = "Literal MSD result",
+                label = "Measured MSD concentration",
                 value = msdResult,
                 onValueChange = {
                     msdResult = it
@@ -299,19 +320,10 @@ fun MsMsdCalculatorScreen(modifier: Modifier = Modifier) {
             )
 
             Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabCalculateActions(onNextSample = ::nextSample, onClear = {
-                    dilutionFactor = "1"
-                    finalSpikeConcentration = ""
-                    concentrationUnitName = ConcentrationUnit.PPB.name
-                clearMeasurements()
-                fieldErrors = emptyMap()
-            })
-        }
-
-        if (originalSourceConcentration.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(LabFieldSpacing))
-            MsMsdResultSummary(originalSourceConcentration, msRecovery, msdRecovery,
-                msMsdRpd, rpdUnavailableReason)
+            if (!hasResult) {
+                androidx.compose.material3.FilledTonalButton(onClick = ::nextSample,
+                    modifier = Modifier.fillMaxWidth(), shape = LabActionShape) { Text("Next sample") }
+            }
         }
 
         if (calculationSectionsEncoded.isNotEmpty()) {
@@ -334,17 +346,17 @@ private fun MsMsdEquationCard(concentrationUnit: ConcentrationUnit) {
             color = LabMutedText
         )
         Text(
-            text = "Original source = Raw source × Dilution factor",
+            text = "Dilution-corrected sample = Unspiked sample × Dilution factor",
             style = MaterialTheme.typography.bodyMedium,
             color = LabText
         )
         Text(
-            text = "MS recovery (%) = ((MS − Raw source) ÷ Spike) × 100",
+            text = "MS recovery (%) = ((MS − Unspiked sample) ÷ Spike) × 100",
             style = MaterialTheme.typography.bodyMedium,
             color = LabText
         )
         Text(
-            text = "MSD recovery (%) = ((MSD − Raw source) ÷ Spike) × 100",
+            text = "MSD recovery (%) = ((MSD − Unspiked sample) ÷ Spike) × 100",
             style = MaterialTheme.typography.bodyMedium,
             color = LabText
         )
@@ -361,7 +373,7 @@ private fun MsMsdEquationCard(concentrationUnit: ConcentrationUnit) {
         )
         Text(
             text = "Only the native source result is multiplied by the dilution factor; " +
-                "the spike, literal MS/MSD results, recoveries, and RPD are not.",
+                "the spike, measured MS/MSD results, recoveries, and RPD are not.",
             style = MaterialTheme.typography.bodySmall,
             color = LabMutedText
         )

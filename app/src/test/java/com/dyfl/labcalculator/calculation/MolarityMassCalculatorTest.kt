@@ -20,9 +20,9 @@ class MolarityMassCalculatorTest {
         )
         cases.forEach { (input, expected) ->
             val result = success(input)
-            assertEquals(expected, result.formattedMassGrams)
+            assertEquals(expected, result.formattedMass)
             assertEquals(0, BigDecimal(expected).compareTo(result.exactMassGrams))
-            assertTrue(result.calculationSteps.last().contains("Required Mass = $expected g"))
+            assertTrue(result.calculationSteps.last().contains("Mass to weigh = $expected g"))
         }
     }
 
@@ -32,7 +32,7 @@ class MolarityMassCalculatorTest {
         val liters = success(example.copy(finalSolutionVolume = "0.5", volumeUnit = MolarityVolumeUnit.LITER))
         assertEquals(0, BigDecimal("0.5").compareTo(ml.volumeLiters))
         assertEquals(0, ml.exactMassGrams.compareTo(liters.exactMassGrams))
-        assertEquals(ml.formattedMassGrams, liters.formattedMassGrams)
+        assertEquals(ml.formattedMass, liters.formattedMass)
         assertTrue(ml.calculationSteps.first().contains("500 mL ÷ 1,000 = 0.500 L"))
         assertTrue(liters.calculationSteps.first().contains("already in liters"))
     }
@@ -55,7 +55,7 @@ class MolarityMassCalculatorTest {
         )
         cases.forEach { (mass, expected) ->
             val result = success(MolarityMassInput(mass, "1", MolarityVolumeUnit.LITER, "1"))
-            assertEquals(expected, result.formattedMassGrams)
+            assertEquals(expected, result.formattedMass)
             assertEquals(0, BigDecimal(mass).compareTo(result.exactMassGrams))
         }
     }
@@ -64,12 +64,12 @@ class MolarityMassCalculatorTest {
     fun `intermediate values are not rounded`() {
         val result = success(MolarityMassInput("1.234567", "1.234567", MolarityVolumeUnit.LITER, "1.234567"))
         assertEquals(BigDecimal("1.881672302290562263"), result.exactMassGrams)
-        assertEquals("1.8817", result.formattedMassGrams)
+        assertEquals("1.8817", result.formattedMass)
     }
 
     @Test
     fun `zero molarity returns zero grams`() {
-        assertEquals("0", success(example.copy(molarity = "0")).formattedMassGrams)
+        assertEquals("0", success(example.copy(molarity = "0")).formattedMass)
     }
 
     @Test
@@ -87,12 +87,12 @@ class MolarityMassCalculatorTest {
     }
 
     @Test
-    fun `negative inputs and zero volume or formula weight are rejected`() {
+    fun `negative inputs and zero volume or molar mass are rejected`() {
         val negative = MolarityMassCalculator.calculate(example.copy(
             molarity = "-0.1", finalSolutionVolume = "-1", formulaWeight = "-1"
         )) as MolarityMassResult.Invalid
         assertEquals(3, negative.errors.size)
-        assertEquals("Desired molarity cannot be negative.", negative.errors.first().message)
+        assertEquals("Target molarity cannot be negative.", negative.errors.first().message)
         val zero = MolarityMassCalculator.calculate(example.copy(
             finalSolutionVolume = "0", formulaWeight = "0"
         )) as MolarityMassResult.Invalid
@@ -103,7 +103,7 @@ class MolarityMassCalculatorTest {
 
     @Test
     fun `surrounding whitespace is accepted`() {
-        assertEquals("0.40000", success(example.copy(molarity = " 0.02 ")).formattedMassGrams)
+        assertEquals("0.40000", success(example.copy(molarity = " 0.02 ")).formattedMass)
     }
 
     private fun success(input: MolarityMassInput): MolarityMassResult.Success {

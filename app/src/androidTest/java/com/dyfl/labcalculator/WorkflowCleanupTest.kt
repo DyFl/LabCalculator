@@ -44,9 +44,9 @@ class WorkflowCleanupTest {
     private val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     private var dark by mutableStateOf(false)
     private var renderedDensity: Density? = null
-    private val measurements = listOf("Raw diluted source-sample result", "Literal MS result", "Literal MSD result")
-    private val concentrations = measurements + "Final spike concentration added"
-    private val summary = listOf("Original source concentration" to "50 PPB",
+    private val measurements = listOf("Unspiked sample concentration", "Measured MS concentration", "Measured MSD concentration")
+    private val concentrations = measurements + "Added spike concentration"
+    private val summary = listOf("Dilution-corrected sample concentration" to "50 PPB",
         "MS recovery" to "100.00%", "MSD recovery" to "90.00%", "MS/MSD RPD" to "9.52%")
 
     @After fun cleanUp() { preferences.edit().clear().commit() }
@@ -64,14 +64,14 @@ class WorkflowCleanupTest {
     private fun value(label: String, value: String) = field(label).performScrollTo().performTextReplacement(value)
     private fun expect(label: String, value: String) = field(label).assert(
         SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(value)))
-    private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun click(text: String) = compose.tapCalculatorControl(text)
     private fun select(label: String, option: String) {
         compose.onNodeWithContentDescription(label).performScrollTo().performClick()
         compose.onNode(hasText(option) and hasAnyAncestor(isPopup())).performClick()
     }
     private fun msValues(ms: String = "55", msd: String = "50") {
         value("Sample dilution factor", "10")
-        value("Final spike concentration added", "50")
+        value("Added spike concentration", "50")
         value(measurements[0], "5")
         value(measurements[1], ms)
         value(measurements[2], msd)
@@ -102,7 +102,7 @@ class WorkflowCleanupTest {
         app(restoration)
         click("MS/MSD")
         value("Sample dilution factor", "0")
-        value("Final spike concentration added", "0")
+        value("Added spike concentration", "0")
         measurements.forEach { value(it, "bad") }
         click("Calculate")
         compose.onAllNodesWithText("Enter a valid", substring = true).assertCountEquals(3)
@@ -110,7 +110,7 @@ class WorkflowCleanupTest {
         assertSourceReady()
         measurements.forEach { expect(it, "") }
         expect("Sample dilution factor", "0")
-        expect("Final spike concentration added", "0")
+        expect("Added spike concentration", "0")
         compose.onNodeWithText("The sample dilution factor must be greater than zero.").assertExists()
         compose.onNodeWithText("The final spike concentration must be greater than zero.").assertExists()
         compose.onAllNodesWithText("Enter a valid", substring = true).assertCountEquals(0)
@@ -125,16 +125,16 @@ class WorkflowCleanupTest {
         app()
         click("MS/MSD")
         value("Sample dilution factor", "bad")
-        value("Final spike concentration added", "bad")
+        value("Added spike concentration", "bad")
         click("Calculate")
         click("Next sample")
         assertSourceReady()
         expect("Sample dilution factor", "bad")
-        expect("Final spike concentration added", "bad")
+        expect("Added spike concentration", "bad")
         compose.onAllNodesWithText("Enter a valid", substring = true).assertCountEquals(2)
-        compose.onNodeWithText("Enter the raw diluted source-sample result.").assertDoesNotExist()
-        compose.onNodeWithText("Enter the literal MS result.").assertDoesNotExist()
-        compose.onNodeWithText("Enter the literal MSD result.").assertDoesNotExist()
+        compose.onNodeWithText("Enter the unspiked sample concentration.").assertDoesNotExist()
+        compose.onNodeWithText("Enter the measured MS concentration.").assertDoesNotExist()
+        compose.onNodeWithText("Enter the measured MSD concentration.").assertDoesNotExist()
     }
 
     @Test fun loadingPresetAndClearAllClearObsoletePreparationAndMeasurementErrors() {
@@ -144,21 +144,21 @@ class WorkflowCleanupTest {
         click("MS/MSD")
         msValues()
         click("Calculate")
-        click("Load preset")
+        click("Presets")
         compose.onNodeWithText("Daily").performClick()
         assertNoResults()
         msValues()
         click("Calculate")
         value("Sample dilution factor", "0")
-        value("Final spike concentration added", "bad")
+        value("Added spike concentration", "bad")
         value(measurements[1], "bad")
         click("Calculate")
         select("Shared concentration unit", "µg/L (micrograms per liter)")
         compose.onNodeWithText("Units unchanged.", substring = true).assertExists()
-        click("Load preset")
+        click("Presets")
         compose.onNodeWithText("Daily").performClick()
         expect("Sample dilution factor", "10")
-        expect("Final spike concentration added", "0.05")
+        expect("Added spike concentration", "0.05")
         measurements.forEach { expect(it, "") }
         compose.onNodeWithContentDescription("Shared concentration unit").assertTextContains("mg/L")
         compose.onAllNodesWithText("Enter a valid", substring = true).assertCountEquals(0)
@@ -166,9 +166,9 @@ class WorkflowCleanupTest {
         compose.onNodeWithText("Units unchanged.", substring = true).assertDoesNotExist()
         assertNoResults()
         restoration.emulateSavedInstanceStateRestore()
-        expect("Final spike concentration added", "0.05")
+        expect("Added spike concentration", "0.05")
         value("Sample dilution factor", "0")
-        value("Final spike concentration added", "0")
+        value("Added spike concentration", "0")
         value(measurements[0], "bad")
         click("Calculate")
         click("Next sample")
@@ -201,6 +201,9 @@ class WorkflowCleanupTest {
             copy(label, expected)
         }
         compose.onNodeWithText("RPD of measured concentrations.").assertExists()
+        copy("QC summary", "10× dilution · 50 PPB added after dilution\n" +
+            summary.joinToString("\n") { (label, value) -> "$label: $value" } +
+            "\nRPD of measured concentrations.")
         click("Calculation Steps")
         click("Dilution")
         click("MS/MSD")
@@ -215,7 +218,7 @@ class WorkflowCleanupTest {
         click("Next sample")
         assertSourceReady()
         assertNoResults()
-        expect("Final spike concentration added", "0.05")
+        expect("Added spike concentration", "0.05")
         expect("Sample dilution factor", "10")
         compose.onNodeWithContentDescription("Shared concentration unit").assertTextContains("PPM")
     }
@@ -226,7 +229,7 @@ class WorkflowCleanupTest {
         click("MS/MSD")
         msValues(ms = "0", msd = "0")
         click("Calculate")
-        copy("Original source concentration", "50 PPB")
+        copy("Dilution-corrected sample concentration", "50 PPB")
         copy("MS recovery", "-10.00%")
         copy("MSD recovery", "-10.00%")
         compose.onNodeWithText("Undefined").assertExists()
@@ -245,33 +248,33 @@ class WorkflowCleanupTest {
         val restoration = StateRestorationTester(compose)
         app(restoration)
         value("Stock concentration (C₁)", " ")
-        value("Final concentration (C₂)", "  ")
+        value("Target concentration (C₂)", "  ")
         value("Final solution volume (V₂)", "0")
         click("Calculate")
         select("Unit for Stock concentration (C₁)", "mg/L (milligrams per liter)")
         compose.onNodeWithText("Clear values and change units?").assertDoesNotExist()
-        listOf("Stock concentration (C₁)", "Final concentration (C₂)").forEach { expect(it, "") }
+        listOf("Stock concentration (C₁)", "Target concentration (C₂)").forEach { expect(it, "") }
         expect("Final solution volume (V₂)", "0")
         compose.onNodeWithText("Final solution volume must be greater than zero.").assertExists()
         compose.onNodeWithText("Enter the stock concentration.").assertDoesNotExist()
-        compose.onNodeWithText("Enter the final concentration.").assertDoesNotExist()
+        compose.onNodeWithText("Enter the target concentration.").assertDoesNotExist()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithContentDescription("Unit for Stock concentration (C₁)").assertTextContains("mg/L")
-        compose.onNodeWithContentDescription("Unit for Final concentration (C₂)").assertTextContains("mg/L")
+        compose.onNodeWithContentDescription("Unit for Target concentration (C₂)").assertTextContains("mg/L")
         // Selected stock is empty, but resetting would discard invalid target text.
-        value("Final concentration (C₂)", "bad")
+        value("Target concentration (C₂)", "bad")
         select("Unit for Stock concentration (C₁)", "PPM (parts per million)")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Clear values and change units?").assertExists()
         compose.onNodeWithText("Cancel").performClick()
-        expect("Final concentration (C₂)", "bad")
+        expect("Target concentration (C₂)", "bad")
         compose.onNodeWithContentDescription("Unit for Stock concentration (C₁)").assertTextContains("mg/L")
         select("Unit for Stock concentration (C₁)", "PPM (parts per million)")
         compose.onNodeWithText("Clear and change").performClick()
-        expect("Final concentration (C₂)", "")
+        expect("Target concentration (C₂)", "")
         expect("Final solution volume (V₂)", "0")
         compose.onNodeWithText("Final solution volume must be greater than zero.").assertExists()
-        select("Unit for Final concentration (C₂)", "µg/L (micrograms per liter)")
+        select("Unit for Target concentration (C₂)", "µg/L (micrograms per liter)")
         compose.onNodeWithText("Clear values and change units?").assertDoesNotExist()
         compose.onNodeWithContentDescription("Unit for Stock concentration (C₁)").assertTextContains("µg/L")
     }
@@ -280,7 +283,7 @@ class WorkflowCleanupTest {
         val restoration = StateRestorationTester(compose)
         app(restoration)
         click("MS/MSD")
-        value("Final spike concentration added", " ")
+        value("Added spike concentration", " ")
         value(measurements[0], "  ")
         value("Sample dilution factor", "0")
         click("Calculate")
@@ -318,7 +321,7 @@ class WorkflowCleanupTest {
         compose.onNodeWithText("Cancel").performClick()
         summary.forEach { (_, expected) -> compose.onNodeWithText(expected).assertExists() }
         expect(measurements[0], "5")
-        expect("Final spike concentration added", "50")
+        expect("Added spike concentration", "50")
         select("Shared concentration unit", "mg/L (milligrams per liter)")
         compose.onNodeWithText("Clear and change").performClick()
         assertNoResults()
@@ -332,7 +335,7 @@ class WorkflowCleanupTest {
     @Test fun converterSkipsEmptyResetButConfirmsInvalidAndPopulatedInputWithRestorableCancellation() {
         val restoration = StateRestorationTester(compose)
         app(restoration)
-        click("Unit conversions")
+        click("Convert")
         value("Value to convert", " ")
         click("Calculate")
         select("Category", "Volume")
@@ -424,7 +427,7 @@ class WorkflowCleanupTest {
             assertSourceReady()
             screenshot("next-sample-$mode")
             value("Sample dilution factor", "0")
-            value("Final spike concentration added", "0")
+            value("Added spike concentration", "0")
             click("Calculate")
             click("Next sample")
             compose.onNodeWithText("The final spike concentration must be greater than zero.").performScrollTo()

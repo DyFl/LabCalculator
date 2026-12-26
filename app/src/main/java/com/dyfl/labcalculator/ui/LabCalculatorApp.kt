@@ -11,14 +11,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.dyfl.labcalculator.ui.theme.LabCalculatorTheme
 
-private enum class CalculatorTab(val title: String) {
-    DILUTION("Dilution"),
-    RPD("RPD"),
-    UNIT_CONVERSIONS("Unit conversions"),
-    MS_MSD("MS/MSD"),
-    MOLARITY_MASS("Molarity")
-}
-
 @Composable
 fun LabCalculatorApp() {
     var selectedTabName by rememberSaveable { mutableStateOf(CalculatorTab.DILUTION.name) }
@@ -28,7 +20,6 @@ fun LabCalculatorApp() {
     val keyboard = LocalSoftwareKeyboardController.current
 
     LabAppChrome(
-        titles = CalculatorTab.entries.map { it.title },
         selectedTabIndex = selectedTab.ordinal,
         onTabSelected = { index ->
             val nextTabName = CalculatorTab.entries[index].name

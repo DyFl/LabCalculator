@@ -45,6 +45,12 @@ enum class MetricUnit(
         "g/L",
         UnitCategory.MASS_CONCENTRATION,
         BigDecimal("1000000000")
+    ),
+    MICROGRAM_PER_MILLILITER(
+        "micrograms per milliliter", "µg/mL", UnitCategory.MASS_CONCENTRATION, BigDecimal("1000000")
+    ),
+    MILLIGRAM_PER_MILLILITER(
+        "milligrams per milliliter", "mg/mL", UnitCategory.MASS_CONCENTRATION, BigDecimal("1000000000")
     );
 
     companion object {

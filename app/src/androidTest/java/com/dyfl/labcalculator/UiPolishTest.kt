@@ -63,7 +63,7 @@ class UiPolishTest {
     }
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasContentDescription(label))
-    private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun click(text: String) = compose.tapCalculatorControl(text)
     private fun scrollToHeading() = compose.onNodeWithTag("Calculator heading").performScrollTo()
     private fun resultFits(label: String) {
         val viewport = compose.onNodeWithTag("Calculator scroll").fetchSemanticsNode().boundsInRoot
@@ -100,7 +100,7 @@ class UiPolishTest {
                     if (density.fontScale <= 1.3f &&
                         compose.onRoot().fetchSemanticsNode().size.width / density.density >= 360f &&
                         layout.layoutInput.text.text in listOf("Stock concentration (C₁)",
-                            "Final concentration (C₂)", "Final solution volume (V₂)")) {
+                            "Target concentration (C₂)", "Final solution volume (V₂)")) {
                         assertTrue("Subscript label must fit on one line: ${layout.layoutInput.text}",
                             layout.lineCount == 1)
                     }
@@ -139,20 +139,21 @@ class UiPolishTest {
     @Test fun imeNextSkipsSelectorsAndDoneCalculatesAndShowsCopiedSnackbar() {
         app()
         compose.runOnIdle { checkNotNull(inputModeManager).requestInputMode(InputMode.Touch) }
+        click("Presets")
         compose.onNodeWithText("No saved presets").assertExists()
-        compose.onNodeWithText("Load preset").assertIsNotEnabled()
+        compose.onNodeWithText("Close").performClick()
         field("Stock concentration (C₁)").performTextInput("10")
         field("Stock concentration (C₁)").performImeAction()
-        field("Final concentration (C₂)").assertIsFocused().performTextInput("200")
-        field("Final concentration (C₂)").performImeAction()
+        field("Target concentration (C₂)").assertIsFocused().performTextInput("200")
+        field("Target concentration (C₂)").performImeAction()
         field("Final solution volume (V₂)").assertIsFocused().performTextInput("50")
         compose.runOnIdle { assertEquals(InputMode.Touch, checkNotNull(inputModeManager).inputMode) }
         field("Final solution volume (V₂)").performImeAction()
-        compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.").assertIsDisplayed()
-        resultFits("Preparation")
+        compose.onNodeWithText("1 mL").assertIsDisplayed()
+        resultFits("Stock to transfer")
         field("Final solution volume (V₂)").assertIsNotFocused()
         compose.onNodeWithText("Calculate").assertIsFocused()
-        compose.onNodeWithContentDescription("Copy Preparation").performClick()
+        compose.onNodeWithContentDescription("Copy Stock to transfer").performClick()
         compose.onNodeWithText("Copied").assertIsDisplayed()
         click("Calculation Steps")
         compose.onNodeWithText("Calculation Steps").assert(
@@ -163,26 +164,26 @@ class UiPolishTest {
         // Recalculating unchanged inputs must bring the existing result back into view.
         field("Stock concentration (C₁)").performScrollTo()
         click("Calculate")
-        compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.").assertIsDisplayed()
-        resultFits("Preparation")
+        compose.onNodeWithText("1 mL").assertIsDisplayed()
+        resultFits("Stock to transfer")
     }
 
     @Test fun allTabsInheritActionsImeAndUnclippedSmallScreenLayouts() {
         app()
         val cases = listOf(
             Triple("Dilution", listOf("Stock concentration (C₁)" to "10",
-                "Final concentration (C₂)" to "200", "Final solution volume (V₂)" to "50"), "Transfer 1 mL of stock and make up to 50 mL final solution volume."),
-            Triple("RPD", listOf("Original Sample Result" to "10", "Replicate Sample Result" to "12"), "18.18%"),
-            Triple("Unit conversions", listOf("Value to convert" to "1"), "1000 µg"),
-            Triple("MS/MSD", listOf("Raw diluted source-sample result" to "5", "Sample dilution factor" to "10",
-                "Final spike concentration added" to "50", "Literal MS result" to "55", "Literal MSD result" to "50"), "50 PPB"),
-            Triple("Molarity", listOf("Desired Molarity" to "1", "Final Solution Volume" to "1000",
-                "Formula Weight" to "58.44"), "58.440 g")
+                "Target concentration (C₂)" to "200", "Final solution volume (V₂)" to "50"), "1 mL"),
+            Triple("RPD", listOf("Original result" to "10", "Replicate result" to "12"), "18.18%"),
+            Triple("Convert", listOf("Value to convert" to "1"), "1000 µg"),
+            Triple("MS/MSD", listOf("Unspiked sample concentration" to "5", "Sample dilution factor" to "10",
+                "Added spike concentration" to "50", "Measured MS concentration" to "55", "Measured MSD concentration" to "50"), "50 PPB"),
+            Triple("Molarity", listOf("Target molarity" to "1", "Final solution volume" to "1000",
+                "Molar mass" to "58.44"), "58.440 g")
         )
         cases.forEachIndexed { index, (tab, values, result) ->
             click(tab)
             val filePrefix = "tab-$index"
-            val firstInvalidLabel = if (tab == "MS/MSD") "Final spike concentration added"
+            val firstInvalidLabel = if (tab == "MS/MSD") "Added spike concentration"
                 else values.first().first
             scrollToHeading()
             screenshot("$filePrefix-empty-light")
@@ -200,8 +201,8 @@ class UiPolishTest {
             field(values.last().first).performImeAction()
             values.forEach { (label, _) -> field(label).assertIsNotFocused() }
             compose.onNodeWithText(result).assertIsDisplayed()
-            resultFits(listOf("Preparation", "Relative Percent Difference", "Converted result",
-                "Original source concentration", "Required Mass")[index])
+            resultFits(listOf("Stock to transfer", "Relative Percent Difference", "Converted result",
+                "Dilution-corrected sample concentration", "Mass to weigh")[index])
             screenshot("$filePrefix-result-light")
             compose.runOnIdle { dark = true }
             screenshot("$filePrefix-result-dark")
@@ -228,13 +229,13 @@ class UiPolishTest {
         }
     }
 
-    @Test fun selectedTabScrollsFullyIntoViewWithoutASwipe() {
+    @Test fun allFiveDestinationsStayVisibleWithoutASwipe() {
         var selected by mutableStateOf(0)
-        val titles = listOf("Dilution", "RPD", "Unit conversions", "MS/MSD", "Molarity")
+        val titles = listOf("Dilution", "RPD", "Convert", "MS/MSD", "Molarity")
         compose.setContent {
             renderedDensity = LocalDensity.current
             LabCalculatorTheme {
-                LabAppChrome(titles, selected, { selected = it }) { Text("Selected calculator") }
+                LabAppChrome(selected, { selected = it }) { Text("Selected calculator") }
             }
         }
         listOf(4, 0, 3, 1, 2).forEach { index ->
@@ -244,13 +245,8 @@ class UiPolishTest {
             val width = compose.onRoot().fetchSemanticsNode().size.width
             assertTrue("Selected tab left clipped", tab.positionInRoot.x >= -1f)
             assertTrue("Selected tab right clipped", tab.positionInRoot.x + tab.size.width <= width + 1f)
-            val allTabsWidth = titles.sumOf {
-                compose.onNodeWithTag("Tab: $it").fetchSemanticsNode().size.width
-            }
-            if (allTabsWidth > width) {
-                assertTrue("Scrollable tabs need a visible edge cue",
-                    compose.onAllNodesWithTag("Tab scroll cue").fetchSemanticsNodes().isNotEmpty())
-            }
+            titles.forEach { compose.onNodeWithTag("Tab: $it").assertIsDisplayed() }
+            compose.onNodeWithTag("Tab: ${titles[index]}").assertIsSelected()
             textFits()
         }
     }
@@ -258,22 +254,25 @@ class UiPolishTest {
     @Test fun sharedMsMsdUnitConvertsValuesAndConversionSwapWorks() {
         app()
         click("MS/MSD")
-        field("Raw diluted source-sample result").performTextReplacement("5")
+        field("Unspiked sample concentration").performTextReplacement("5")
         compose.onNodeWithContentDescription("Shared concentration unit")
             .performScrollTo().performClick()
-        compose.onNodeWithText("PPM (parts per million)").performClick()
-        field("Raw diluted source-sample result").assertTextContains("0.005")
+        compose.onNodeWithText("PPM (parts per million)").performScrollTo().assertIsDisplayed().performClick()
+        field("Unspiked sample concentration").assertTextContains("0.005")
         compose.onAllNodesWithContentDescription("Unit for", substring = true).assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Shared concentration unit").assertCountEquals(1)
         compose.onNodeWithText("All concentrations are in PPM.", substring = true).assertExists()
         infoFits()
 
-        click("Unit conversions")
+        click("Convert")
         compose.onNodeWithContentDescription("Category").performScrollTo().performClick()
-        compose.onNodeWithText("Mass concentration").performClick()
+        compose.onNodeWithText("Mass concentration").performScrollTo().assertIsDisplayed().performClick()
         compose.onNodeWithText("Clear and change").assertDoesNotExist()
         compose.onNodeWithContentDescription("Starting unit").performScrollTo().performClick()
-        compose.onNodeWithText("grams per liter (g/L)").performClick()
+        // The fourth entry can be below the popup viewport at high font scales.
+        compose.onNode(hasText("grams per liter (g/L)") and hasAnyAncestor(isPopup()))
+            .performScrollTo().assertIsDisplayed().performClick()
+        compose.onNode(isPopup()).assertDoesNotExist()
         textFits()
         compose.onNodeWithContentDescription("Swap units")
             .performScrollTo().assertHeightIsEqualTo(androidx.compose.ui.unit.Dp(48f))
@@ -287,5 +286,19 @@ class UiPolishTest {
         compose.onNodeWithText("0.000000001 g/L").assertIsDisplayed()
         resultFits("Converted result")
         screenshot("conversion-long-units-result-light")
+    }
+
+    @Test fun zeroAverageRevealsErrorAndEitherEditClearsIt() {
+        app()
+        click("RPD")
+        field("Original result").performTextReplacement("1")
+        field("Replicate result").performTextReplacement("-1")
+        click("Formula and assumptions")
+        compose.onNodeWithText("Only the final percentage", substring = true).performScrollTo()
+        click("Calculate")
+        val message = compose.onNodeWithText("RPD cannot be calculated when the average is zero.")
+        message.assertIsDisplayed()
+        field("Original result").performTextReplacement("2")
+        message.assertDoesNotExist()
     }
 }

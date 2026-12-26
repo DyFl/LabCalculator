@@ -20,10 +20,10 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -53,7 +53,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dyfl.labcalculator.ui.theme.LabActionPadding
-import com.dyfl.labcalculator.ui.theme.LabPanelShape
 import com.dyfl.labcalculator.ui.theme.LabActionShape
 import com.dyfl.labcalculator.ui.theme.LabContentMaxWidth
 import com.dyfl.labcalculator.ui.theme.LabPagePadding
@@ -123,57 +122,51 @@ internal fun LabScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth()
                     .testTag("Calculator scroll").onSizeChanged { viewportHeight.intValue = it.height }
                     .verticalScroll(scrollState)
-                    .padding(LabPagePadding),
+                    .padding(bottom = LabPagePadding),
                 contentAlignment = Alignment.TopCenter
             ) {
                 Column(Modifier.widthIn(max = LabContentMaxWidth).fillMaxWidth(), content = content)
             }
             // Reserve space while feedback is visible so it cannot cover the steps toggle.
             SnackbarHost(snackbar, modifier = Modifier.padding(horizontal = 16.dp))
+            CalculateDock(Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
 
 @Composable
 internal fun LabInputsCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = LabPanelShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp), content = content)
+    Column(Modifier.fillMaxWidth().padding(horizontal = LabPagePadding), content = content)
+}
+
+@Composable
+internal fun LabFormHeading(title: String, onClear: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        TextButton(onClick = onClear, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text("Clear all", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
-/** Labels, widths and shape are shared; screens supply their existing clear callback. */
 @Composable
-internal fun LabCalculateActions(onClear: () -> Unit, onNextSample: (() -> Unit)? = null) {
-    val calculate = LocalCalculate.current
-    val calculateFocus = LocalCalculationFocus.current
-    Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = calculate,
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp).then(
-                    if (calculateFocus != null) Modifier.focusRequester(calculateFocus)
-                        .focusProperties { canFocus = true } else Modifier),
-                shape = LabActionShape,
-                contentPadding = LabActionPadding
-            ) { Text("Calculate", fontWeight = FontWeight.Bold) }
-            TextButton(
-                onClick = onClear,
-                modifier = Modifier.heightIn(min = 52.dp),
-                shape = LabActionShape,
-                contentPadding = LabActionPadding
-            ) { Text("Clear all") }
-        }
-        if (onNextSample != null) {
-            FilledTonalButton(
-                onClick = onNextSample,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 48.dp),
-                shape = LabActionShape
-            ) { Text("Next sample") }
-        }
+private fun CalculateDock(modifier: Modifier) {
+    val actions = LocalNumberEntryActions.current
+    val editing = actions?.calculate != null
+    val focus = LocalCalculationFocus.current
+    Row(modifier.widthIn(max = LabContentMaxWidth).fillMaxWidth()
+        .padding(horizontal = LabPagePadding, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (editing) KeyboardModeButton(actions)
+        Button(
+            onClick = LocalCalculate.current,
+            modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                .then(if (focus == null) Modifier else Modifier.focusRequester(focus)
+                    .focusProperties { canFocus = true })
+                .semantics { if (editing) contentDescription = "Calculate now" },
+            shape = LabActionShape, contentPadding = LabActionPadding
+        ) { Text("Calculate", fontWeight = FontWeight.Bold) }
     }
 }

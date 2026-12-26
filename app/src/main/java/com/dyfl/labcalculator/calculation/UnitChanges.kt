@@ -10,6 +10,9 @@ internal sealed interface UnitChangeResult {
 
 /** Quantity-preserving, atomic changes. Blank fields remain blank; no rounded display is reused. */
 internal object UnitChanges {
+    fun molarity(value: String, from: MolarityUnit, to: MolarityUnit): UnitChangeResult =
+        convert(listOf(value), from.molesPerLiter, to.molesPerLiter)
+
     fun concentrations(values: List<String>, from: ConcentrationUnit, to: ConcentrationUnit): UnitChangeResult =
         if (from.family != to.family) UnitChangeResult.ResetRequired
         else convert(values, from.baseMultiplier, to.baseMultiplier)
@@ -56,8 +59,8 @@ internal object UnitChanges {
 internal const val CONCENTRATION_CHANGE_GUIDANCE =
     "Compatible unit changes convert entered quantities exactly. Blank fields stay blank; " +
         "invalid numbers block the change. Changing family clears concentrations for re-entry; " +
-        "confirmation is required when any concentration is populated. PPM/PPB and mg/L/µg/L are distinct bases."
+        "confirmation is required when any concentration is populated. PPM/PPB and mass per volume are distinct bases."
 
 internal const val MS_MSD_BASIS_GUIDANCE =
-    "Spike added after dilution. Use uncorrected source, MS and MSD on the same dilution and " +
-        "concentration basis. Assumes negligible spike volume, leaving native concentration unchanged."
+    "Assumes spiking after dilution with negligible spike volume. Enter all three measurements " +
+        "before dilution correction, using the same dilution and concentration basis."

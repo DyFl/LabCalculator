@@ -8,7 +8,7 @@ The main application manifest requests no internet permission and disables Andro
 
 ## Presets and saved state
 
-Named presets are saved on the device for dilution recipes, molarity/reagent recipes, MS/MSD preparation settings, and unit-conversion pairs. Use **Save preset** after entering valid settings, then **Load preset** to reuse them. MS/MSD presets contain units, dilution factor, and added spike concentration; loading one clears sample measurements, results, and obsolete errors. **Next sample** clears measurements, results, and measurement errors while keeping preparation settings and their validation errors, then focuses and scrolls to the source measurement. **Clear all** resets the whole MS/MSD form and clears all errors. Presets can be deleted from the load dialog; names must be unique within each calculator, with up to 20 presets each. Presets survive app restarts, but are removed when app data is cleared or the app is uninstalled. No sample results or calculation history are stored in presets.
+Named presets are saved on the device for dilution recipes, molarity/reagent recipes, MS/MSD preparation settings, and unit-conversion pairs. Open **Presets** and tap **Save preset** after entering valid settings. Tap a saved name to load the settings shown below it. Existing four-field molarity records load as M and grams. Extended recipes include both units. MS/MSD presets contain units, dilution factor, and added spike concentration; loading one clears sample measurements, results, and obsolete errors. **Next sample** clears measurements, results, and measurement errors while keeping preparation settings and their validation errors, then focuses and scrolls to the source measurement. **Clear all** resets the whole MS/MSD form and clears all errors. Presets can be deleted from the load dialog; names must be unique within each calculator, with up to 20 presets each. Presets survive app restarts, but are removed when app data is cleared or the app is uninstalled. No sample results or calculation history are stored in presets.
 
 Preset status distinguishes empty storage from records this app cannot load and an unreadable storage value. Available presets remain usable alongside unavailable records, including unsupported versions. Saving and deleting preserve unrelated raw records; unexpected storage types refuse changes. No automatic repair or recovery is performed.
 
@@ -28,6 +28,8 @@ Use Android Studio with JDK 17 and Android SDK API 37. The Gradle wrapper is inc
 # macOS / Linux
 ./gradlew test assembleDebug
 ```
+
+To install Spectrum alongside the published app, add `-PspectrumPreview=true` to the debug build command. This selects a separate debug application ID, `com.dyfl.labcalculator.spectrum`, with independent device storage. It does not change release signing or application IDs.
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`. With a configured Android device or emulator, `connectedDebugAndroidTest` runs the UI suite. Earlier offline attempts lacked a cached UTP dependency; the documented Android runs used ADB and AndroidJUnitRunner directly. See [verification](verification.md) for what was actually reported.
 

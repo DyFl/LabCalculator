@@ -3,20 +3,15 @@ package com.dyfl.labcalculator.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.TextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,7 +44,6 @@ import com.dyfl.labcalculator.presets.validationError
 import com.dyfl.labcalculator.ui.theme.LabError
 import com.dyfl.labcalculator.ui.theme.LabMutedText
 import com.dyfl.labcalculator.ui.theme.LabControlShape
-import com.dyfl.labcalculator.ui.theme.LabFieldSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -82,8 +76,6 @@ internal fun PresetControls(
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val settingsSnapshot = currentSettings()
-    val presetButtonColors = ButtonDefaults.textButtonColors(
-        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
     LaunchedEffect(settingsSnapshot) { error = null }
     DisposableEffect(store, kind) {
         val unsubscribe = store?.let { observedStore ->
@@ -92,53 +84,18 @@ internal fun PresetControls(
         onDispose { unsubscribe?.invoke() }
     }
 
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(
-                onClick = {
-                    error = null
-                    loadResult = store?.load(kind) ?: PresetLoadResult.Empty
-                    showLoadDialog = true
-                },
-                enabled = store != null && presets.isNotEmpty(),
-                colors = presetButtonColors,
-                shape = LabControlShape,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) {
-                Icon(LabIcons.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Load preset")
-            }
-            TextButton(
-                onClick = {
-                    error = currentSettings().validationError()
-                    if (error == null) {
-                        name = ""
-                        nameError = null
-                        showSaveDialog = true
-                    }
-                },
-                enabled = store != null,
-                colors = presetButtonColors,
-                shape = LabControlShape,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-            ) {
-                Icon(LabIcons.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Save preset")
-            }
-        }
-        loadResult.message?.let { message ->
-            Text(message, modifier = Modifier.padding(start = 16.dp, top = 4.dp),
-                style = MaterialTheme.typography.bodySmall, color = LabMutedText)
-        }
-        if (error != null && !showLoadDialog) {
-            Text(checkNotNull(error), color = LabError, style = MaterialTheme.typography.bodySmall)
-        }
-        Spacer(modifier = Modifier.height(LabFieldSpacing))
-    }
+    TextButton(
+        onClick = {
+            error = null
+            loadResult = store?.load(kind) ?: PresetLoadResult.Empty
+            showLoadDialog = true
+        },
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = LabControlShape,
+        colors = ButtonDefaults.textButtonColors(
+            contentColor = Color.White, containerColor = Color(0x55081038)),
+        contentPadding = PaddingValues(horizontal = 12.dp)
+    ) { Text("Presets") }
 
     if (showSaveDialog) {
         AlertDialog(
@@ -147,6 +104,7 @@ internal fun PresetControls(
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(settingsSnapshot.summary(), style = MaterialTheme.typography.bodyMedium)
                     Text(description, style = MaterialTheme.typography.bodySmall, color = LabMutedText)
                     TextField(
                         shape = LabControlShape,
@@ -197,12 +155,14 @@ internal fun PresetControls(
     }
 
     if (showLoadDialog) {
+        val listScroll = rememberScrollState()
         AlertDialog(
             onDismissRequest = { if (!busy) showLoadDialog = false },
-            title = { Text("Saved presets") },
+            title = { Text("Presets") },
             text = {
                 Column(modifier = Modifier.heightIn(max = 360.dp)
-                    .verticalScroll(rememberScrollState())) {
+                    .verticalScroll(listScroll)) {
+                    error?.let { Text(it, color = LabError) }
                     loadResult.message?.let { Text(it) }
                     presets.forEach { preset ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -215,7 +175,13 @@ internal fun PresetControls(
                                     error = null
                                 },
                                 modifier = Modifier.weight(1f)
-                            ) { Text(preset.name) }
+                            ) {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(preset.name)
+                                    Text(preset.settings.summary(), color = LabMutedText,
+                                        style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
                             TextButton(
                                 shape = LabControlShape,
                                 enabled = !busy,
@@ -231,7 +197,10 @@ internal fun PresetControls(
                                                 loadResult = checkNotNull(store).load(kind)
                                                 error = null
                                             }
-                                            is DeletePresetResult.Invalid -> error = result.message
+                                            is DeletePresetResult.Invalid -> {
+                                                error = result.message
+                                                listScroll.scrollTo(0)
+                                            }
                                         }
                                     }
                                 },
@@ -241,13 +210,39 @@ internal fun PresetControls(
                             ) { Text("Delete") }
                         }
                     }
-                    error?.let { Text(it, color = LabError) }
                 }
             },
             confirmButton = {
+                androidx.compose.material3.Button(
+                    shape = LabControlShape, enabled = !busy && store != null,
+                    onClick = {
+                        error = currentSettings().validationError()
+                        if (error == null) {
+                            name = ""
+                            nameError = null
+                            showLoadDialog = false
+                            showSaveDialog = true
+                        } else {
+                            scope.launch { listScroll.scrollTo(0) }
+                        }
+                    }
+                ) { Text("Save preset") }
+            },
+            dismissButton = {
                 TextButton(shape = LabControlShape, enabled = !busy,
                     onClick = { showLoadDialog = false }) { Text("Close") }
             }
         )
+    }
+}
+
+private fun PresetSettings.summary(): String = when (this) {
+    is PresetSettings.Dilution -> with(input) {
+        "$stockConcentration ${stockUnit.label} → $finalConcentration ${finalUnit.label} · $finalSolutionVolumeMl mL"
+    }
+    is PresetSettings.MsMsd -> "${dilutionFactor}× dilution · $finalSpikeConcentration ${concentrationUnit.label} added"
+    is PresetSettings.Conversion -> "${fromUnit.symbol} → ${toUnit.symbol}"
+    is PresetSettings.MolarityMass -> with(input) {
+        "$molarity ${molarityUnit.label} · $finalSolutionVolume ${volumeUnit.label} · $formulaWeight g/mol → ${weighingUnit.label}"
     }
 }

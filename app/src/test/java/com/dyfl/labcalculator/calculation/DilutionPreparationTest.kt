@@ -6,6 +6,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class DilutionPreparationTest {
+    @Test fun `preparation copy includes both entered units and preserves rounding warnings`() {
+        val input = DilutionInput(" 1 ", ConcentrationUnit.PPM, "999.99999", ConcentrationUnit.PPB, "1.234567")
+        val exact = DilutionCalculator.calculate(input) as DilutionResult.Success
+        assertEquals("Stock: 1 PPM · Target: 999.99999 PPB\n" + exact.preparationInstruction,
+            exact.preparationCopyText)
+        assertTrue(exact.preparationCopyText.contains("Rounding would hide the dilution"))
+        assertTrue(calculate(stock = "3").preparationCopyText.contains("≈ 333.333 µL"))
+    }
+
     private fun calculate(stock: String = "1", target: String = "1", finalMl: String = "1") =
         DilutionCalculator.calculate(DilutionInput(stock, ConcentrationUnit.PPM,
             target, ConcentrationUnit.PPM, finalMl)) as DilutionResult.Success

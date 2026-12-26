@@ -9,6 +9,8 @@ import com.dyfl.labcalculator.calculation.MolarityMassCalculator
 import com.dyfl.labcalculator.calculation.MolarityMassInput
 import com.dyfl.labcalculator.calculation.MolarityMassResult
 import com.dyfl.labcalculator.calculation.MolarityVolumeUnit
+import com.dyfl.labcalculator.calculation.MolarityUnit
+import com.dyfl.labcalculator.calculation.WeighingUnit
 import com.dyfl.labcalculator.calculation.parseLabDecimal
 import java.math.BigDecimal
 import java.net.URLDecoder
@@ -85,7 +87,9 @@ internal object PresetCodec {
                 listOf(dilutionFactor, finalSpikeConcentration, concentrationUnit.name)
             }
             is PresetSettings.MolarityMass -> with(settings.input) {
-                listOf(molarity, finalSolutionVolume, volumeUnit.name, formulaWeight)
+                val legacy = listOf(molarity, finalSolutionVolume, volumeUnit.name, formulaWeight)
+                if (molarityUnit == MolarityUnit.MOLAR && weighingUnit == WeighingUnit.GRAM) legacy
+                else legacy + listOf(molarityUnit.name, weighingUnit.name)
             }
             is PresetSettings.Conversion -> listOf(settings.fromUnit.name, settings.toUnit.name)
         }
@@ -113,9 +117,11 @@ internal object PresetCodec {
                     PresetSettings.MsMsd(values[0], values[1], ConcentrationUnit.valueOf(values[2]))
                 }
                 PresetKind.MOLARITY_MASS -> {
-                    if (values.size != 4) return null
+                    if (values.size != 4 && values.size != 6) return null
                     PresetSettings.MolarityMass(MolarityMassInput(values[0], values[1],
-                        MolarityVolumeUnit.valueOf(values[2]), values[3]))
+                        MolarityVolumeUnit.valueOf(values[2]), values[3],
+                        values.getOrNull(4)?.let(MolarityUnit::valueOf) ?: MolarityUnit.MOLAR,
+                        values.getOrNull(5)?.let(WeighingUnit::valueOf) ?: WeighingUnit.GRAM))
                 }
                 PresetKind.UNIT_CONVERSION -> {
                     if (values.size != 2) return null

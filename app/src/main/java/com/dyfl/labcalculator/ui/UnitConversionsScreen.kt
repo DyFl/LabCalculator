@@ -104,11 +104,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
     }
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
-        LabScreenHeading("Convert units",
-            subtitle = "Exact metric conversions by category")
-
-        Spacer(modifier = Modifier.height(20.dp))
-        LabInputsCard {
+        LabScreenHeading("Convert units", presets = {
             PresetControls(
                 kind = PresetKind.UNIT_CONVERSION,
                 description = "Save a starting and destination unit pair.",
@@ -123,6 +119,19 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                     pendingCategoryName = null
                 }
             )
+        }) {
+            if (convertedResult.isNotEmpty()) {
+                LabResultCard(label = "Converted result", value = convertedResult,
+                    supportingText = "$inputValue ${startingUnit().symbol} = $convertedResult")
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        LabInputsCard {
+            LabFormHeading("Units", onClear = {
+                inputValue = ""
+                clearResult(clearError = true)
+                pendingCategoryName = null
+            })
             LabDropdown(
                 label = "Category",
                 selected = category,
@@ -136,7 +145,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
+            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
 
             UnitChangeMessage(unitChangeMessage)
             LabDropdown(
@@ -148,12 +157,12 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
+            Spacer(modifier = Modifier.height(4.dp))
             LabSwapUnitsButton(onClick = {
                 changeStartingUnit(destinationUnit(), swap = true)
             })
 
-            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
+            Spacer(modifier = Modifier.height(4.dp))
             LabDropdown(
                 label = "Destination unit",
                 selected = destinationUnit(),
@@ -168,7 +177,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
+            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
 
             LabNumberTextField(
                 label = "Value to convert",
@@ -183,18 +192,7 @@ fun UnitConversionsScreen(modifier: Modifier = Modifier) {
                 imeAction = ImeAction.Done
             )
 
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-
-            LabCalculateActions(onClear = {
-                inputValue = ""
-                clearResult(clearError = true)
-                pendingCategoryName = null
-            })
-        }
-
-        if (convertedResult.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabResultCard(label = "Converted result", value = convertedResult)
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
         if (calculationStepsEncoded.isNotEmpty()) {

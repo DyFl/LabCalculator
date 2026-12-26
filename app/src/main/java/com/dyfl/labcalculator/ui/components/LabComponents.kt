@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -66,7 +64,6 @@ import com.dyfl.labcalculator.ui.theme.LabMutedText
 import com.dyfl.labcalculator.ui.theme.LabResultBackground
 import com.dyfl.labcalculator.ui.theme.LabText
 import com.dyfl.labcalculator.ui.theme.LabResultBottomMargin
-import com.dyfl.labcalculator.ui.theme.LabPanelShape
 import com.dyfl.labcalculator.ui.theme.LabResultContent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -123,7 +120,7 @@ private fun LabExpandableCard(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "Details chevron")
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Row(
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button,
@@ -159,31 +156,27 @@ internal fun LabResultCard(
     value: String,
     modifier: Modifier = Modifier,
     supportingText: String? = null,
+    copyText: String = value,
     copyEnabled: Boolean = true,
     scrollIntoView: Boolean = true,
     valueStyle: TextStyle = MaterialTheme.typography.displaySmall
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth().resultScrollTarget(value, scrollIntoView)
-            .testTag("Result card: $label").semantics { liveRegion = LiveRegionMode.Polite },
-        shape = LabPanelShape,
-        colors = CardDefaults.cardColors(containerColor = LabResultBackground)
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.labelLarge,
-                    color = LabResultContent)
-                LabCopyButton(label, value, enabled = copyEnabled)
-            }
-            SelectionContainer {
-                Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.SemiBold, color = LabResultContent)
-            }
-            if (supportingText != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LabResultContent)
-            }
+    Column(modifier.fillMaxWidth().resultScrollTarget(value, scrollIntoView)
+        .testTag("Result card: $label").semantics { liveRegion = LiveRegionMode.Polite }
+        .padding(top = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, modifier = Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.labelLarge,
+                color = LabResultContent)
+            LabCopyButton(label, copyText, enabled = copyEnabled)
+        }
+        SelectionContainer {
+            Text(value, style = valueStyle.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.SemiBold, color = LabResultContent)
+        }
+        if (supportingText != null) {
+            Spacer(Modifier.height(8.dp))
+            Text(supportingText, style = MaterialTheme.typography.bodySmall, color = LabResultContent)
         }
     }
 }
@@ -204,7 +197,7 @@ internal fun LabCopyButton(label: String, value: String, enabled: Boolean = true
     if (tonal) {
         FilledTonalIconButton(onClick = copy, enabled = enabled, modifier = Modifier.size(48.dp),
             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                containerColor = LabResultBackground.copy(alpha = 0.7f),
                 contentColor = LabResultContent)) {
             Icon(LabIcons.Copy, contentDescription = "Copy $label")
         }
@@ -229,9 +222,11 @@ internal fun Modifier.resultScrollTarget(value: String, scrollIntoView: Boolean 
             // Wait for keyboard resizing and the new result's layout before scrolling.
             snapshotFlow { ime.getBottom(density) }.first { it == 0 }
             withFrameNanos { }
-            resultRequester.bringIntoView(Rect(0f, 0f, resultSize.width.toFloat(),
-                minOf(viewportHeight.value.toFloat(),
-                    resultSize.height + with(density) { LabResultBottomMargin.toPx() })))
+            // Include as much of the calculator heading as fits above the result.
+            // When the result itself is taller than the viewport, start at its first row.
+            val viewport = viewportHeight.value.toFloat()
+            val bottom = minOf(viewport, resultSize.height + with(density) { LabResultBottomMargin.toPx() })
+            resultRequester.bringIntoView(Rect(0f, bottom - viewport, resultSize.width.toFloat(), bottom))
         }
     }
     return bringIntoViewRequester(resultRequester).onSizeChanged { resultSize = it }

@@ -41,7 +41,7 @@ class DilutionPresetUiTest {
     @After fun cleanUp() { preferences.edit().clear().commit() }
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasContentDescription(label))
-    private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun click(text: String) = compose.tapCalculatorControl(text)
     private fun app(restoration: StateRestorationTester? = null) {
         val content: @androidx.compose.runtime.Composable () -> Unit = {
             renderedDensity = LocalDensity.current
@@ -89,14 +89,15 @@ class DilutionPresetUiTest {
         compose.runOnIdle { clipboard.setPrimaryClip(ClipData.newPlainText("Test", "Before")) }
         field("Stock concentration (C₁)").performTextInput("3")
         // Default target is PPB, so 1000 PPB = 1 PPM.
-        field("Final concentration (C₂)").performTextInput("1000")
+        field("Target concentration (C₂)").performTextInput("1000")
         field("Final solution volume (V₂)").performTextInput("1")
         click("Calculate")
         val instruction = "Transfer ≈ 333.333 µL of stock and make up to 1 mL final solution volume."
-        compose.onNodeWithText(instruction).assertIsDisplayed()
+        compose.onNodeWithText("≈ 333.333 µL").assertIsDisplayed()
         screenshot("repeating-preparation")
-        compose.onNodeWithContentDescription("Copy Preparation").performClick()
-        compose.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == instruction }
+        compose.onNodeWithContentDescription("Copy Stock to transfer").performClick()
+        compose.waitUntil { clipboard.primaryClip?.getItemAt(0)?.text?.toString() ==
+            "Stock: 3 PPM · Target: 1000 PPB\n$instruction" }
         click("Calculation Steps")
         compose.onNodeWithText("Exact stock transfer: 1000/3 µL", substring = true)
             .performScrollTo().assertIsDisplayed()
@@ -104,10 +105,10 @@ class DilutionPresetUiTest {
         click("RPD")
         click("Dilution")
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText(instruction).assertExists()
+        compose.onNodeWithText("≈ 333.333 µL").assertExists()
         compose.onNodeWithText("Exact stock transfer: 1000/3 µL", substring = true).assertExists()
         field("Final solution volume (V₂)").performScrollTo().performTextReplacement("2")
-        compose.onNodeWithText(instruction).assertDoesNotExist()
+        compose.onNodeWithText("≈ 333.333 µL").assertDoesNotExist()
         compose.onNodeWithText("Calculation Steps").assertDoesNotExist()
     }
 
@@ -115,9 +116,10 @@ class DilutionPresetUiTest {
         val future = "2|future|Future|DILUTION|10|PPM|200|PPB|50"
         preferences.edit().putStringSet("v1_DILUTION", setOf(future)).commit()
         app()
+        click("Presets")
         compose.onNodeWithText("No saved presets").assertDoesNotExist()
         compose.onNodeWithText("Saved presets are stored, but none can be loaded by this app.").assertExists()
-        compose.onNodeWithText("Load preset").assertIsNotEnabled()
+        compose.onAllNodesWithContentDescription("Delete ", substring = true).assertCountEquals(0)
         screenshot("unavailable-presets")
         compose.runOnIdle { preferences.edit().putString("v1_DILUTION", "unexpected").commit() }
         compose.onNodeWithText("Saved preset storage could not be read. Existing data has been kept.").assertExists()
@@ -133,20 +135,32 @@ class DilutionPresetUiTest {
         preferences.edit().putStringSet("v1_DILUTION", setOf(future, PresetCodec.encode(preset))).commit()
         app()
         val partial = "Some saved presets cannot be loaded by this app. Available presets can still be used."
-        compose.onNodeWithText(partial).assertExists()
-        compose.onNodeWithText("Load preset").assertIsEnabled()
-        screenshot("partial-presets")
-        click("Load preset")
+        click("Presets")
+        compose.onNodeWithText("Daily").assertIsEnabled()
         compose.onNode(hasText(partial) and hasAnyAncestor(isDialog())).assertExists()
         screenshot("partial-presets-dialog")
         compose.onNodeWithText("Daily").performClick()
         click("Calculate")
-        compose.onNodeWithText("Transfer 625 µL of stock and make up to 50 mL final solution volume.").assertExists()
-        click("Load preset")
+        compose.onNodeWithText("625 µL").assertExists()
+        click("Presets")
         compose.onNodeWithContentDescription("Delete Daily").performClick()
         compose.onNode(hasText("Saved presets are stored, but none can be loaded by this app.") and
             hasAnyAncestor(isDialog())).assertExists()
         compose.onNodeWithText("No saved presets").assertDoesNotExist()
         assertEquals(setOf(future), preferences.getStringSet("v1_DILUTION", null))
+    }
+
+    @Test fun invalidSaveRevealsMessageAboveLongList() {
+        val settings = PresetSettings.Dilution(
+            DilutionInput("10", ConcentrationUnit.PPM, "125", ConcentrationUnit.PPB, "50"))
+        val rows = (10..24).map {
+            PresetCodec.encode(CalculatorPreset("id-$it", "Recipe $it", settings))
+        }
+        preferences.edit().putStringSet("v1_DILUTION", rows.toSet()).commit()
+        app()
+        click("Presets")
+        compose.onNodeWithText("Recipe 24").performScrollTo()
+        compose.onNodeWithText("Save preset").performClick()
+        compose.onNodeWithText("Enter the stock concentration.").assertIsDisplayed()
     }
 }

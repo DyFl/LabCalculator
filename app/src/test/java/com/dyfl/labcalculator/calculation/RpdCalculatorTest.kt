@@ -54,7 +54,7 @@ class RpdCalculatorTest {
         val result = requireSuccess(RpdCalculator.calculate("-5", "-10"))
 
         assertEquals("66.67%", result.formattedPercent)
-        assertTrue(result.calculationSteps.any { it.contains("Absolute average") })
+        assertTrue(result.calculationSteps.any { it.contains("Absolute value of the mean") })
     }
 
     @Test

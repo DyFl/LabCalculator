@@ -5,6 +5,12 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#173F91"
-        android:pathData="M0,0h108v108h-108z" />
+        android:pathData="M0,0h108v108h-108z">
+        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt" name="android:fillColor">
+            <gradient android:startX="12" android:startY="18" android:endX="96" android:endY="90"
+                android:startColor="#2928AA" android:centerColor="#2E40CC" android:endColor="#006BA5" />
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#40FFFFFF" android:strokeWidth="0.6"
+        android:pathData="M55,109Q62,20 113,29 M59,109Q62,24 113,29 M63,109Q62,28 113,29 M67,109Q62,32 113,29 M71,109Q62,36 113,29 M75,109Q62,40 113,29 M79,109Q62,44 113,29 M83,109Q62,48 113,29" />
 </vector>

@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.dyfl.labcalculator.presets.CalculatorPresetStore
-import com.dyfl.labcalculator.ui.LabCalculateActions
 import com.dyfl.labcalculator.ui.LabCalculatorApp
 import com.dyfl.labcalculator.ui.LabNumberTextField
 import com.dyfl.labcalculator.ui.LabScreen
@@ -74,7 +73,6 @@ class ResponsivenessTest {
                 {
                     SideEffect { compositions.incrementAndGet() }
                     LabNumberTextField("", {}, label = "Probe value")
-                    LabCalculateActions(onClear = {})
                 }
             }
             LabCalculatorTheme {
@@ -106,7 +104,6 @@ class ResponsivenessTest {
                 {
                     SideEffect { compositions.incrementAndGet() }
                     LabNumberTextField("", {}, label = "Probe value")
-                    LabCalculateActions(onClear = {})
                 }
             }
             LabCalculatorTheme {
@@ -125,7 +122,7 @@ class ResponsivenessTest {
         if (InstrumentationRegistry.getArguments().getString("recordOnly") != "true") {
             assertEquals("A fresh Calculate callback must not invalidate unchanged form content", 0, extraCompositions)
         }
-        compose.onNodeWithText("Calculate").performScrollTo().performClick()
+        compose.onNodeWithText("Calculate").performClick()
         assertEquals("Calculate must still use the latest input snapshot", 10, calculatedVersion)
     }
 }

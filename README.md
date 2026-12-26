@@ -12,6 +12,10 @@ The app requires Android 7.0 or newer and works without an account or internet c
 
 If you already have Lab Calculator installed, read [Updates and signing](#updates-and-signing) before installing. **The 1.0.0 preview uses a different signing certificate and cannot be updated in place with the newer APKs.**
 
+## Spectrum development preview
+
+The [Spectrum preview and screenshot gallery](docs/spectrum-checkpoint.md) show the updated Android interface in this checkout. The download above is still v1.1.0. Spectrum moves calculator selection to the bottom, shows results above the form, and groups saved settings under **Presets**. See the [build instructions](docs/technical-information.md#build-from-source) to try it alongside a published installation.
+
 ## Screenshots
 
 These screenshots show the November v1.1.0 candidate on an Android 9 emulator. The final version adds keyboard controls and more detail for results affected by rounding.
@@ -30,9 +34,9 @@ These screenshots show the November v1.1.0 candidate on an Android 9 emulator. T
 | Relative percent difference (RPD) | The difference between a sample result and its replicate, expressed as a percentage. |
 | Unit conversions | Metric mass, volume, and concentration conversions within a category. |
 | Matrix spike / matrix spike duplicate (MS/MSD) | Source concentration, spike recoveries, and RPD of the measured MS/MSD results. |
-| Molarity / mass | How much reagent to weigh from the desired molarity, final volume, and formula weight. |
+| Molarity / mass | How much reagent to weigh from the desired molarity, final volume, and molar mass. |
 
-Tap **± E** while editing a number to request a keyboard with signs and exponents. Tap **123** to return to the numeric keypad or **Done** to calculate. Copy results with their units or expand the calculation steps to check the working. Editing an input clears its previous result.
+Tap **± E** while editing a number to request a keyboard with signs and exponents. Tap **123** to return to the numeric keypad. The keyboard’s **Done** action and the app’s **Calculate** button run the calculation. Copy results with their units or expand the calculation steps to check the working. Editing an input clears its previous result.
 
 Named presets let you reuse preparation settings without storing sample results or calculation history. In MS/MSD, **Next sample** clears the measurements and results while keeping the preparation settings. Presets stay on the device and are lost if app data is cleared or the app is uninstalled.
 
@@ -44,7 +48,9 @@ Each calculator has assumptions about its inputs and how results are displayed. 
 
 ## Testing
 
-The December fixes passed 106 JVM tests and all 64 Android tests across split Android 9 runs after emulator disconnects. The earlier 57-test Android 17 run on a Pixel 9 Pro covered the November candidate.
+The Spectrum debug build passed 111 JVM tests and all 65 Android tests in a single run on an Android 9 emulator at 360 dp with 130% text. See the [Spectrum verification notes](docs/spectrum-checkpoint.md#verification).
+
+The December fixes for the previous interface passed 106 JVM tests and all 64 Android tests across split Android 9 runs after emulator disconnects. The earlier 57-test Android 17 run on a Pixel 9 Pro covered the November candidate.
 
 Earlier test failures and separate reruns remain documented. Device coverage is limited; TalkBack and Android 7 device checks remain outstanding. Automated tests do not establish suitability for every laboratory method. See the [detailed verification history](docs/verification.md) and [v1.1.0 release record](docs/releases/1.1.0.md) for results, warnings, and limitations.
 

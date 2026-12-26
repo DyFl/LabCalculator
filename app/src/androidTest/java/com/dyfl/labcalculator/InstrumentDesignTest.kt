@@ -58,7 +58,7 @@ class InstrumentDesignTest {
     }
 
     private fun field(label: String) = compose.onNode(hasSetTextAction() and hasContentDescription(label))
-    private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun click(text: String) = compose.tapCalculatorControl(text)
     private fun top() = compose.onNodeWithTag("Calculator heading").performScrollTo()
     private fun screenshot(name: String) {
         compose.waitForIdle()
@@ -82,32 +82,30 @@ class InstrumentDesignTest {
             screenshot("dilution-error-$theme")
             click("Clear all")
             field("Stock concentration (C₁)").performTextReplacement("10")
-            field("Final concentration (C₂)").performTextReplacement("200")
+            field("Target concentration (C₂)").performTextReplacement("200")
             field("Final solution volume (V₂)").performTextReplacement("50")
             top()
             screenshot("dilution-filled-$theme")
             field("Final solution volume (V₂)").performImeAction()
-            compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.")
+            compose.onNodeWithText("1 mL")
                 .assertIsDisplayed()
-            compose.onNodeWithContentDescription("Copy Preparation")
+            compose.onNodeWithContentDescription("Copy Stock to transfer")
                 .assertWidthIsEqualTo(48.dp).assertHeightIsEqualTo(48.dp)
             screenshot("dilution-result-$theme")
             click("Clear all")
         }
     }
 
-    @Test fun allCalculatorsMenuNavigatesAndRetainsIndependentInputs() {
+    @Test fun bottomNavigationRetainsIndependentInputs() {
         val restoration = StateRestorationTester(compose)
         app(restoration)
         field("Stock concentration (C₁)").performTextReplacement("10")
-        compose.onNodeWithContentDescription("All calculators").performClick()
-        compose.onNode(hasText("Molarity") and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithTag("Tab: Molarity").assertIsDisplayed().performClick()
         compose.onNodeWithTag("Tab: Molarity").assertIsSelected()
-        field("Formula Weight").performTextReplacement("58.44")
+        field("Molar mass").performTextReplacement("58.44")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("Tab: Molarity").assertIsSelected()
-        compose.onNodeWithContentDescription("All calculators").performClick()
-        compose.onNode(hasText("Dilution") and hasAnyAncestor(isPopup())).performClick()
+        compose.onNodeWithTag("Tab: Dilution").assertIsDisplayed().performClick()
         field("Stock concentration (C₁)").assertTextContains("10")
         compose.onNodeWithTag("Tab: Dilution").assertIsSelected()
     }
@@ -115,11 +113,11 @@ class InstrumentDesignTest {
     @Test fun invalidCalculationRevealsFirstErrorAndEditingStillClearsResults() {
         app()
         field("Stock concentration (C₁)").performTextReplacement("10")
-        field("Final concentration (C₂)").performTextReplacement("200")
+        field("Target concentration (C₂)").performTextReplacement("200")
         field("Final solution volume (V₂)").performTextReplacement("50")
         field("Final solution volume (V₂)").performImeAction()
         field("Stock concentration (C₁)").performScrollTo().performTextClearance()
-        compose.onNodeWithTag("Result card: Preparation").assertDoesNotExist()
+        compose.onNodeWithTag("Result card: Stock to transfer").assertDoesNotExist()
         click("Calculate")
         val viewport = compose.onNodeWithTag("Calculator scroll").fetchSemanticsNode().boundsInRoot
         val firstError = field("Stock concentration (C₁)").fetchSemanticsNode().boundsInRoot
@@ -132,7 +130,7 @@ class InstrumentDesignTest {
     @Test fun copyingStepsKeepsDetailsCollapsedAndIncludesExactWorking() {
         app()
         field("Stock concentration (C₁)").performTextReplacement("3")
-        field("Final concentration (C₂)").performTextReplacement("1000")
+        field("Target concentration (C₂)").performTextReplacement("1000")
         field("Final solution volume (V₂)").performTextReplacement("1")
         field("Final solution volume (V₂)").performImeAction()
         val result = DilutionCalculator.calculate(DilutionInput(
@@ -154,15 +152,15 @@ class InstrumentDesignTest {
         field("Stock concentration (C₁)").performTextReplacement("10")
         field("Stock concentration (C₁)").assertIsFocused()
         click("RPD")
-        field("Original Sample Result").assertIsNotFocused()
-        field("Original Sample Result").performTextReplacement("12")
-        field("Original Sample Result").assertIsFocused()
+        field("Original result").assertIsNotFocused()
+        field("Original result").performTextReplacement("12")
+        field("Original result").assertIsFocused()
         click("MS/MSD")
         field("Sample dilution factor").assertIsNotFocused()
         click("Dilution")
         field("Stock concentration (C₁)").assertTextContains("10").assertIsNotFocused()
         click("RPD")
-        field("Original Sample Result").assertTextContains("12").assertIsNotFocused()
+        field("Original result").assertTextContains("12").assertIsNotFocused()
     }
 
     @Test fun focusedNumericInputRemainsVisibleWhenTheViewportShrinks() {

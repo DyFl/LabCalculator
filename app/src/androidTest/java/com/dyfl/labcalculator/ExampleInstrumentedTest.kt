@@ -17,8 +17,9 @@ import org.junit.Assert.*
 class ExampleInstrumentedTest {
     @Test
     fun useAppContext() {
-        // Context of the app under test.
-        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals("com.dyfl.labcalculator", appContext.packageName)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val appId = instrumentation.targetContext.packageName
+        assertEquals("$appId.test", instrumentation.context.packageName)
+        assertEquals("com.dyfl.labcalculator", appId.removeSuffix(".spectrum"))
     }
 }

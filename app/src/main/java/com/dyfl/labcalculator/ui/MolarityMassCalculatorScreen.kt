@@ -20,6 +20,8 @@ import com.dyfl.labcalculator.calculation.MolarityMassField
 import com.dyfl.labcalculator.calculation.MolarityMassInput
 import com.dyfl.labcalculator.calculation.MolarityMassResult
 import com.dyfl.labcalculator.calculation.MolarityVolumeUnit
+import com.dyfl.labcalculator.calculation.MolarityUnit
+import com.dyfl.labcalculator.calculation.WeighingUnit
 import com.dyfl.labcalculator.calculation.UnitChanges
 import com.dyfl.labcalculator.calculation.UnitChangeResult
 import com.dyfl.labcalculator.presets.PresetKind
@@ -32,6 +34,8 @@ import com.dyfl.labcalculator.ui.theme.LabMutedText
 @Composable
 fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     var molarity by rememberSaveable { mutableStateOf("") }
+    var molarityUnit by rememberSaveable { mutableStateOf(MolarityUnit.MOLAR) }
+    var weighingUnit by rememberSaveable { mutableStateOf(WeighingUnit.GRAM) }
     var finalSolutionVolume by rememberSaveable { mutableStateOf("") }
     var volumeUnitName by rememberSaveable { mutableStateOf(MolarityVolumeUnit.MILLILITER.name) }
     var formulaWeight by rememberSaveable { mutableStateOf("") }
@@ -40,7 +44,8 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     var errors by rememberSaveable { mutableStateOf(emptyMap<MolarityMassField, String>()) }
     var unitChangeMessage by rememberSaveable { mutableStateOf<String?>(null) }
     fun volumeUnit() = MolarityVolumeUnit.valueOf(volumeUnitName)
-    fun currentInput() = MolarityMassInput(molarity, finalSolutionVolume, volumeUnit(), formulaWeight)
+    fun currentInput() = MolarityMassInput(molarity, finalSolutionVolume, volumeUnit(), formulaWeight,
+        molarityUnit, weighingUnit)
 
     fun clearResultAndError(field: MolarityMassField) {
         requiredMass = ""
@@ -52,7 +57,7 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     fun calculate() {
         when (val result = MolarityMassCalculator.calculate(currentInput())) {
             is MolarityMassResult.Success -> {
-                requiredMass = result.formattedMassGrams
+                requiredMass = result.formattedMass
                 calculationStepsEncoded = encodeCalculationSteps(result.calculationSteps)
                 errors = emptyMap()
             }
@@ -65,16 +70,16 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
-        LabScreenHeading("Molarity / mass", subtitle = "Prepare a solution from a dry reagent.")
-        Spacer(modifier = Modifier.height(20.dp))
-        LabInputsCard {
+        LabScreenHeading("Mass from molarity", presets = {
             PresetControls(
                 kind = PresetKind.MOLARITY_MASS,
-                description = "Save molarity, final volume and formula weight as a reagent recipe.",
+                description = "Save molarity, final volume and molar mass as a reagent recipe.",
                 currentSettings = { PresetSettings.MolarityMass(currentInput()) },
                 onApply = { settings ->
                     val input = (settings as PresetSettings.MolarityMass).input
                     molarity = input.molarity
+                    molarityUnit = input.molarityUnit
+                    weighingUnit = input.weighingUnit
                     finalSolutionVolume = input.finalSolutionVolume
                     volumeUnitName = input.volumeUnit.name
                     formulaWeight = input.formulaWeight
@@ -84,20 +89,57 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
                     unitChangeMessage = null
                 }
             )
-            LabNumberTextField(
-                label = "Desired Molarity",
+        }) {
+            if (requiredMass.isNotEmpty()) {
+                LabResultCard(label = "Mass to weigh", value = "$requiredMass ${weighingUnit.label}",
+                    supportingText = "Bring to $finalSolutionVolume ${volumeUnit().label} total volume.")
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        LabInputsCard {
+            LabFormHeading("Inputs", onClear = {
+                molarity = ""
+                molarityUnit = MolarityUnit.MOLAR
+                weighingUnit = WeighingUnit.GRAM
+                finalSolutionVolume = ""
+                formulaWeight = ""
+                volumeUnitName = MolarityVolumeUnit.MILLILITER.name
+                requiredMass = ""
+                calculationStepsEncoded = ""
+                errors = emptyMap()
+                unitChangeMessage = null
+            })
+            LabNumberWithUnit(
+                label = "Target molarity",
                 value = molarity,
                 onValueChange = {
                     molarity = it
                     clearResultAndError(MolarityMassField.MOLARITY)
                 },
-                modifier = Modifier.fillMaxWidth(),
-                suffix = "M (mol/L)",
+                unit = molarityUnit,
+                options = MolarityUnit.entries,
+                unitText = { it.label },
+                menuText = { "${it.label} (${it.molesPerLiter.toPlainString()} mol/L)" },
+                onUnitChange = { selected ->
+                    if (selected != molarityUnit) {
+                        when (val change = UnitChanges.molarity(molarity, molarityUnit, selected)) {
+                            is UnitChangeResult.Converted -> {
+                                molarity = change.values.single()
+                                molarityUnit = selected
+                                requiredMass = ""
+                                calculationStepsEncoded = ""
+                                unitChangeMessage = null
+                            }
+                            is UnitChangeResult.Blocked -> unitChangeMessage = change.message
+                            UnitChangeResult.ResetRequired -> error("Molarity units must be compatible.")
+                        }
+                    }
+                },
                 error = errors[MolarityMassField.MOLARITY]
             )
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
             LabNumberWithUnit(
-                label = "Final Solution Volume",
+                label = "Final solution volume",
                 value = finalSolutionVolume,
                 onValueChange = {
                     finalSolutionVolume = it
@@ -129,7 +171,7 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
 
             Spacer(modifier = Modifier.height(LabGroupSpacing))
             LabNumberTextField(
-                label = "Formula Weight",
+                label = "Molar mass",
                 value = formulaWeight,
                 onValueChange = {
                     formulaWeight = it
@@ -141,22 +183,17 @@ fun MolarityMassCalculatorScreen(modifier: Modifier = Modifier) {
                 error = errors[MolarityMassField.FORMULA_WEIGHT],
                 imeAction = ImeAction.Done
             )
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabCalculateActions(onClear = {
-                molarity = ""
-                finalSolutionVolume = ""
-                formulaWeight = ""
-                volumeUnitName = MolarityVolumeUnit.MILLILITER.name
-                requiredMass = ""
-                calculationStepsEncoded = ""
-                errors = emptyMap()
-                unitChangeMessage = null
-            })
-        }
-
-        if (requiredMass.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabResultCard(label = "Required Mass", value = "$requiredMass g")
+            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
+            LabDropdown(
+                label = "Mass unit", selected = weighingUnit, options = WeighingUnit.entries,
+                buttonText = { it.label },
+                onSelected = { selected ->
+                    if (selected != weighingUnit) {
+                        weighingUnit = selected
+                        if (requiredMass.isNotEmpty()) calculate()
+                    }
+                }
+            )
         }
 
         if (calculationStepsEncoded.isNotEmpty()) {
@@ -178,7 +215,7 @@ private fun MolarityEquationCard() {
             color = LabBlue
         )
         Text(
-            text = "Mass (g) = molarity (mol/L) × volume (L) × formula weight (g/mol)",
+            text = "Mass (g) = molarity (mol/L) × volume (L) × molar mass (g/mol)",
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
         )
@@ -190,12 +227,12 @@ private fun MolarityEquationCard() {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "Use the formula weight for the actual reagent, including waters of hydration. Assumes pure reagent; no purity correction is applied.",
+            text = "Use the molar mass for the actual reagent, including waters of hydration. Assumes pure reagent; no purity correction is applied.",
             style = MaterialTheme.typography.bodySmall,
             color = LabMutedText
         )
         Text(
-            text = "Mass is displayed to 5 significant figures. This does not infer measurement precision from your inputs. Results are in grams.",
+            text = "1 M = 1,000 mM = 1,000,000 µM. 1 g = 1,000 mg. Five significant figures reflect display rounding, not measurement precision.",
             style = MaterialTheme.typography.bodySmall,
             color = LabMutedText
         )

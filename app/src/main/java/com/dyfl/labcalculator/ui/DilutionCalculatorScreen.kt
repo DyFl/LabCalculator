@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dyfl.labcalculator.calculation.ConcentrationUnit
+import com.dyfl.labcalculator.calculation.ConcentrationFamily
 import com.dyfl.labcalculator.calculation.DilutionCalculator
 import com.dyfl.labcalculator.calculation.DilutionField
 import com.dyfl.labcalculator.calculation.DilutionInput
@@ -125,10 +126,7 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
-        LabScreenHeading("Prepare a dilution", subtitle = "Calculate the stock volume to transfer.")
-        Spacer(modifier = Modifier.height(20.dp))
-
-        LabInputsCard {
+        LabScreenHeading("Prepare a dilution", presets = {
             PresetControls(
                 kind = PresetKind.DILUTION,
                 description = "Save concentrations and final volume as a preparation recipe.",
@@ -146,9 +144,40 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
                     pendingUnitName = null
                 }
             )
-            LabInfoRow("Stock and target need the same concentration basis. " +
-                "PPM/PPB are separate from mg/L/µg/L.")
-            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
+        }) {
+            if (result != null) {
+                LabResultCard(
+                    label = "Stock to transfer",
+                    value = result.transferLabel,
+                    copyText = result.preparationCopyText,
+                    valueStyle = if (result.transferLabel.length > 14) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.displaySmall,
+                    supportingText = buildString {
+                        if (result.roundingConflict) append("Rounding would hide the dilution. Use these exact volumes. ")
+                        append("Bring to ${result.finalVolumeLabel} total volume, including the stock.")
+                        append("\n${result.concentrationSummary}")
+                        if (result.isApproximate) {
+                            append("\n≈ marks an approximation. Exact values are in Calculation Steps. ")
+                            append("Display precision does not represent pipette capability or measurement uncertainty.")
+                        }
+                    }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LabInputsCard {
+            LabFormHeading("Inputs", onClear = {
+                stockConcentration = ""
+                finalConcentration = ""
+                finalSolutionVolume = ""
+                stockUnitName = ConcentrationUnit.PPM.name
+                finalUnitName = ConcentrationUnit.PPB.name
+                calculated = false
+                errors = emptyMap()
+                unitChangeMessage = null
+                pendingUnitName = null
+            })
             LabConcentrationInput(
                 label = "Stock concentration (C₁)",
                 value = stockConcentration,
@@ -165,7 +194,7 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
 
             LabConcentrationInput(
-                label = "Final concentration (C₂)",
+                label = "Target concentration (C₂)",
                 value = finalConcentration,
                 onValueChange = {
                     finalConcentration = it
@@ -192,33 +221,17 @@ fun DilutionCalculatorScreen(modifier: Modifier = Modifier) {
                 error = errors[DilutionField.FINAL_SOLUTION_VOLUME],
                 imeAction = ImeAction.Done
             )
+            Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
+            LabInfoRow("Stock and target need the same concentration basis. " +
+                "Keep PPM/PPB separate from mass per volume." +
+                if (stockUnit().family == ConcentrationFamily.PARTS_PER)
+                    " Confirm your method allows volume-based dilution. No density correction is applied."
+                else "")
 
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-
-            LabCalculateActions(onClear = {
-                stockConcentration = ""
-                finalConcentration = ""
-                finalSolutionVolume = ""
-                stockUnitName = ConcentrationUnit.PPM.name
-                finalUnitName = ConcentrationUnit.PPB.name
-                calculated = false
-                errors = emptyMap()
-                unitChangeMessage = null
-                pendingUnitName = null
-            })
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
         if (result != null) {
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabResultCard(
-                label = "Preparation",
-                value = result.preparationInstruction,
-                valueStyle = MaterialTheme.typography.titleLarge,
-                supportingText = if (result.isApproximate)
-                    "≈ marks an approximation. Exact values are in Calculation Steps. " +
-                        "Display precision does not represent pipette capability or measurement uncertainty."
-                    else null
-            )
             Spacer(modifier = Modifier.height(14.dp))
             CalculationStepsCard(steps = result.calculationSteps)
         }
@@ -243,7 +256,7 @@ private fun EquationCard() {
             textAlign = TextAlign.Center
         )
         Text(
-            text = "1 PPM = 1,000 PPB on the same parts-per basis; 1 mg/L = 1,000 µg/L. " +
+            text = "1 PPM = 1,000 PPB on the same parts-per basis. 1 mg/L = 1,000 µg/L = 1,000,000 ng/L. " +
                 "Only conversions within a family are supported. No density is inferred. " +
                 "Make up to the final volume, including the stock.",
             style = MaterialTheme.typography.bodySmall,

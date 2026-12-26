@@ -1,59 +1,35 @@
 package com.dyfl.labcalculator.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import com.dyfl.labcalculator.ui.theme.LabTabHorizontalPadding
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.dyfl.labcalculator.ui.theme.Spectrum
+import com.dyfl.labcalculator.ui.theme.SpectrumTheme
 
-/** Reuse the title area while editing so controls never reduce the keyboard viewport. */
+internal enum class CalculatorTab(val title: String, val palette: Spectrum, val icon: ImageVector) {
+    DILUTION("Dilution", Spectrum.Dilution, LabIcons.Drop),
+    RPD("RPD", Spectrum.Rpd, LabIcons.Percent),
+    UNIT_CONVERSIONS("Convert", Spectrum.Conversion, LabIcons.Convert),
+    MS_MSD("MS/MSD", Spectrum.Spike, LabIcons.Tubes),
+    MOLARITY_MASS("Molarity", Spectrum.Molarity, LabIcons.Flask)
+}
+
 internal class NumberEntryActions {
     var calculate by mutableStateOf<(() -> Unit)?>(null)
     var fullKeyboard by mutableStateOf(false)
@@ -62,134 +38,74 @@ internal class NumberEntryActions {
 internal val LocalNumberEntryActions = staticCompositionLocalOf<NumberEntryActions?> { null }
 
 @Composable
-private fun NumberEntryTitle(actions: NumberEntryActions) {
-    val calculate = actions.calculate
-    if (calculate == null) {
-        Text("Lab Calculator", style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold)
-        return
-    }
+internal fun KeyboardModeButton(actions: NumberEntryActions) {
     val full = actions.fullKeyboard
-    Row {
-        TextButton(
-            onClick = { actions.fullKeyboard = !actions.fullKeyboard },
-            modifier = Modifier.semantics {
-                contentDescription = if (full) "Use numeric keyboard" else
-                    "Use full keyboard for signs and exponents"
-            }
-        ) { Text(if (full) "123" else "± E") }
-        TextButton(onClick = calculate, modifier = Modifier.semantics {
-            contentDescription = "Calculate now"
-        }) { Text("Done") }
-    }
+    TextButton(
+        onClick = { actions.fullKeyboard = !full },
+        modifier = Modifier.semantics {
+            contentDescription = if (full) "Use numeric keyboard" else
+                "Use full keyboard for signs and exponents"
+        }
+    ) { Text(if (full) "123" else "± E") }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LabAppChrome(
-    titles: List<String>,
     selectedTabIndex: Int,
     onTabSelected: (Int) -> Unit,
     content: @Composable () -> Unit
 ) {
-    var showCalculators by remember { mutableStateOf(false) }
     val entryActions = remember(selectedTabIndex) { NumberEntryActions() }
-    val tabsScroll = rememberScrollState()
-    val tabRequesters = remember(titles.size) { List(titles.size) { BringIntoViewRequester() } }
-    LaunchedEffect(selectedTabIndex) {
-        withFrameNanos { }
-        tabRequesters[selectedTabIndex].bringIntoView()
-    }
-    val tabColor = MaterialTheme.colorScheme.background
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column {
-            TopAppBar(
-                title = { NumberEntryTitle(entryActions) },
-                actions = {
-                    Box {
-                        BoxWithConstraints {
-                            if (maxWidth >= 210.dp * LocalDensity.current.fontScale) {
-                                TextButton(onClick = { showCalculators = true },
-                                    modifier = Modifier.semantics { contentDescription = "All calculators" }) {
-                                    Icon(LabIcons.Grid, contentDescription = null)
-                                    Text("All", modifier = Modifier.padding(start = 4.dp))
-                                }
-                            } else {
-                                IconButton(onClick = { showCalculators = true }) {
-                                    Icon(LabIcons.Grid, contentDescription = "All calculators")
-                                }
-                            }
-                        }
-                        DropdownMenu(expanded = showCalculators,
-                            onDismissRequest = { showCalculators = false }) {
-                            titles.forEachIndexed { index, title ->
-                                DropdownMenuItem(
-                                    text = { Text(title, fontWeight = if (index == selectedTabIndex)
-                                        FontWeight.Bold else FontWeight.Normal) },
-                                    modifier = Modifier.semantics { selected = index == selectedTabIndex },
-                                    onClick = {
-                                        onTabSelected(index)
-                                        showCalculators = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                },
-                expandedHeight = maxOf(48.dp, 48.dp * LocalDensity.current.fontScale),
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.primary
-                )
-            )
-            Box(Modifier.fillMaxWidth()) {
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    scrollState = tabsScroll,
-                    containerColor = tabColor,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    edgePadding = 12.dp,
-                    minTabWidth = 64.dp,
-                    indicator = {},
-                    divider = {}
-                ) {
-                    titles.forEachIndexed { index, title ->
-                        Tab(
-                            modifier = Modifier.bringIntoViewRequester(tabRequesters[index])
-                                .testTag("Tab: $title").padding(horizontal = 2.dp, vertical = 4.dp)
-                                .clip(CircleShape).background(if (selectedTabIndex == index)
-                                    MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
-                            selected = selectedTabIndex == index,
-                            onClick = { onTabSelected(index) },
-                            selectedContentColor = MaterialTheme.colorScheme.primary,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            text = { Text(title, modifier = Modifier.padding(horizontal = LabTabHorizontalPadding),
-                                style = MaterialTheme.typography.labelLarge, maxLines = 1) }
-                        )
-                    }
+    SpectrumTheme(CalculatorTab.entries[selectedTabIndex].palette) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            val density = LocalDensity.current
+            val imeOpen = WindowInsets.ime.getBottom(density) > 0
+            var shortViewport by remember { mutableStateOf(false) }
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().imePadding()
+                .onSizeChanged { shortViewport = it.height < with(density) { 280.dp.roundToPx() } }) {
+                Box(Modifier.weight(1f)) {
+                    CompositionLocalProvider(LocalNumberEntryActions provides entryActions) { content() }
                 }
-                if (tabsScroll.canScrollBackward) TabEdgeFade(tabColor,
-                    if (rtl) Alignment.CenterEnd else Alignment.CenterStart, fadeFromLeft = !rtl)
-                if (tabsScroll.canScrollForward) TabEdgeFade(tabColor,
-                    if (rtl) Alignment.CenterStart else Alignment.CenterEnd, fadeFromLeft = rtl)
-            }
-            Box(Modifier.weight(1f)) {
-                CompositionLocalProvider(LocalNumberEntryActions provides entryActions) { content() }
+                // A landscape keyboard can leave space for only the editor and Calculate.
+                if (!imeOpen || !shortViewport) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    CalculatorNavigation(selectedTabIndex, onTabSelected)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.TabEdgeFade(
-    color: Color, alignment: Alignment, fadeFromLeft: Boolean
-) {
-    // A drawing-only overlay leaves tab taps and swipe gestures available underneath.
-    Box(Modifier.align(alignment).width(18.dp).height(48.dp).testTag("Tab scroll cue").drawBehind {
-        drawRect(Brush.horizontalGradient(
-            if (fadeFromLeft) listOf(color, color.copy(alpha = 0f))
-            else listOf(color.copy(alpha = 0f), color)
-        ))
-    })
+private fun CalculatorNavigation(selected: Int, onSelect: (Int) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().selectableGroup()) {
+        val scale = LocalDensity.current.fontScale
+        val split = maxWidth < 298.dp * scale
+        val compact = split || WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        Column {
+            CalculatorTab.entries.chunked(if (split) 3 else 5).forEach { group ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                    group.forEach { tab ->
+                        val active = tab.ordinal == selected
+                        val colors = MaterialTheme.colorScheme
+                        val tint = if (active) colors.primary else colors.onSurfaceVariant
+                        Column(
+                            Modifier.weight(1f).heightIn(min = if (compact) 48.dp else 62.dp)
+                                .testTag("Tab: ${tab.title}")
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) colors.primaryContainer else colors.background)
+                                .selectable(selected = active, role = Role.Tab) { onSelect(tab.ordinal) }
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+                        ) {
+                            if (!compact) Icon(tab.icon, null, Modifier.size(22.dp), tint = tint)
+                            Text(tab.title, color = tint, style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

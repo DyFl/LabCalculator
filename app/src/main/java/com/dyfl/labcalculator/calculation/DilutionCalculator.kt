@@ -29,9 +29,15 @@ sealed interface DilutionResult {
         val volumeFromStockMl: ExactFraction,
         val finalSolutionVolumeMl: BigDecimal,
         val preparationInstruction: String,
+        val transferLabel: String,
+        val finalVolumeLabel: String,
+        val roundingConflict: Boolean,
+        val concentrationSummary: String,
         val isApproximate: Boolean,
         val calculationSteps: List<String>
-    ) : DilutionResult
+    ) : DilutionResult {
+        val preparationCopyText: String get() = "$concentrationSummary\n$preparationInstruction"
+    }
     data class Invalid(val errors: List<DilutionError>) : DilutionResult
 }
 
@@ -40,7 +46,7 @@ sealed interface DilutionResult {
  */
 object DilutionCalculator {
     private const val FINAL_EXCEEDS_STOCK_MESSAGE =
-        "Final concentration cannot exceed the stock concentration."
+        "Target concentration cannot exceed the stock concentration."
     internal const val INCOMPATIBLE_BASIS_MESSAGE =
         "Stock and target must use the same concentration family and basis. No parts-per to mass-per-volume conversion is assumed."
 
@@ -67,7 +73,7 @@ object DilutionCalculator {
         val finalConcentration = parseNumber(
             text = input.finalConcentration,
             field = DilutionField.FINAL_CONCENTRATION,
-            fieldName = "final concentration",
+            fieldName = "target concentration",
             errors = errors
         )
         val finalSolutionVolume = parseNumber(
@@ -86,7 +92,7 @@ object DilutionCalculator {
         if (finalConcentration != null && finalConcentration < BigDecimal.ZERO) {
             errors += DilutionError(
                 DilutionField.FINAL_CONCENTRATION,
-                "Final concentration cannot be negative."
+                "Target concentration cannot be negative."
             )
         }
         if (finalSolutionVolume != null && finalSolutionVolume <= BigDecimal.ZERO) {
@@ -138,14 +144,12 @@ object DilutionCalculator {
         val displayedMl = if (useMicroliters) transferDisplay.value.movePointLeft(3)
             else transferDisplay.value
         val roundingConflict = finalInBase < stockInBase && displayedMl >= finalDisplay.value
-        val instruction = if (roundingConflict) {
-            "Rounding would hide the dilution. Use these exact volumes. " +
-                "Transfer ${transfer.toExactString()} $transferUnit of stock and make up to " +
-                "${finalSolutionVolume.toExactPlainString()} mL final solution volume."
-        } else {
-            "Transfer ${transferDisplay.text} $transferUnit of stock and make up to " +
-                "${finalDisplay.text} mL final solution volume."
-        }
+        val transferLabel = (if (roundingConflict) transfer.toExactString() else transferDisplay.text) +
+            " $transferUnit"
+        val finalVolumeLabel = (if (roundingConflict) finalSolutionVolume.toExactPlainString()
+            else finalDisplay.text) + " mL"
+        val instruction = (if (roundingConflict) "Rounding would hide the dilution. Use these exact volumes. " else "") +
+            "Transfer $transferLabel of stock and make up to $finalVolumeLabel final solution volume."
         val calculationSteps = listOf(
             "Start with C₁V₁ = C₂V₂ and rearrange: V₁ = (C₂ × V₂) ÷ C₁.",
             "Concentration family: ${input.stockUnit.family.label}. Stock and target use the same basis; no density conversion is inferred.",
@@ -181,6 +185,11 @@ object DilutionCalculator {
             volumeFromStockMl = volumeFromStock,
             finalSolutionVolumeMl = finalSolutionVolume,
             preparationInstruction = instruction,
+            transferLabel = transferLabel,
+            finalVolumeLabel = finalVolumeLabel,
+            roundingConflict = roundingConflict,
+            concentrationSummary = "Stock: ${input.stockConcentration.trim()} ${input.stockUnit.label} · " +
+                "Target: ${input.finalConcentration.trim()} ${input.finalUnit.label}",
             isApproximate = !roundingConflict && (transferDisplay.isApproximate || finalDisplay.isApproximate),
             calculationSteps = calculationSteps
         )

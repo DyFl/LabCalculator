@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.dyfl.labcalculator.ui.theme.LabResultBackground
+import androidx.compose.ui.graphics.Color
 import com.dyfl.labcalculator.ui.theme.LabResultContent
 import com.dyfl.labcalculator.ui.theme.LabPanelShape
 import androidx.compose.ui.semantics.semantics
@@ -32,15 +32,16 @@ internal fun MsMsdResultSummary(
     msRecovery: String,
     msdRecovery: String,
     rpd: String,
-    rpdUnavailableReason: String? = null
+    rpdUnavailableReason: String? = null,
+    preparation: String? = null
 ) {
-    val results = listOf("Original source concentration" to originalSource,
+    val results = listOf("Dilution-corrected sample concentration" to originalSource,
         "MS recovery" to msRecovery, "MSD recovery" to msdRecovery, "MS/MSD RPD" to rpd)
     Card(
         modifier = Modifier.fillMaxWidth().resultScrollTarget(originalSource).testTag("MS/MSD summary")
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = LabPanelShape,
-        colors = CardDefaults.cardColors(containerColor = LabResultBackground)
+        colors = CardDefaults.cardColors(containerColor = Color(0x66111537))
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             results.forEachIndexed { index, (label, value) ->
@@ -53,8 +54,7 @@ internal fun MsMsdResultSummary(
                             Text(label, modifier = Modifier.semantics { heading() },
                                 style = MaterialTheme.typography.labelLarge, color = LabResultContent)
                             SelectionContainer {
-                                Text(value, style = (if (index == 0) MaterialTheme.typography.headlineMedium
-                                    else MaterialTheme.typography.headlineSmall).copy(fontFeatureSettings = "tnum"),
+                                Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.SemiBold, color = LabResultContent)
                             }
                         }
@@ -64,6 +64,21 @@ internal fun MsMsdResultSummary(
                         Text(unavailableReason ?: "RPD of measured concentrations.",
                             style = MaterialTheme.typography.bodySmall, color = LabResultContent)
                     }
+                }
+            }
+            if (preparation != null) {
+                val summary = buildString {
+                    appendLine(preparation)
+                    results.forEach { (label, value) -> appendLine("$label: $value") }
+                    append(rpdUnavailableReason ?: "RPD of measured concentrations.")
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Copy QC summary", color = LabResultContent,
+                            style = MaterialTheme.typography.labelLarge)
+                        Text(preparation, color = LabResultContent, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    LabCopyButton("QC summary", summary)
                 }
             }
         }

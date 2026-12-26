@@ -88,7 +88,7 @@ object MsMsdCalculator {
         val rawSource = parseInput(
             input.rawSourceResult,
             MsMsdField.RAW_SOURCE_RESULT,
-            "raw diluted source-sample result",
+            "unspiked sample concentration",
             errors
         )
         val dilutionFactor = parseInput(
@@ -106,13 +106,13 @@ object MsMsdCalculator {
         val msResult = parseInput(
             input.msResult,
             MsMsdField.MS_RESULT,
-            "literal MS result",
+            "measured MS concentration",
             errors
         )
         val msdResult = parseInput(
             input.msdResult,
             MsMsdField.MSD_RESULT,
-            "literal MSD result",
+            "measured MSD concentration",
             errors
         )
 
@@ -201,8 +201,8 @@ object MsMsdCalculator {
             MsMsdCalculationSection(
                 title = "Dilution handling",
                 steps = listOf(
-                    "Original source concentration = $rawSource $unit × $dilutionFactor.",
-                    "Original source concentration = $originalSource $unit.",
+                    "Dilution-corrected sample concentration = $rawSource $unit × $dilutionFactor.",
+                    "Dilution-corrected sample concentration = $originalSource $unit.",
                     "Concentration family: ${calculation.concentrationUnit.family.label}. $MS_MSD_BASIS_GUIDANCE",
                     "The dilution factor applies only to the native sample contribution.",
                     "The $spike $unit spike was added after dilution and is not multiplied by " +
@@ -236,7 +236,7 @@ object MsMsdCalculator {
                         "$difference $unit.",
                     "Average = ($msResult $unit + $msdResult $unit) ÷ 2 = " +
                         "$average $unit.",
-                    "Absolute average = |$average $unit| = $absoluteAverage $unit."
+                    "Absolute value of the mean = |$average $unit| = $absoluteAverage $unit."
                 ) + (calculation.msMsdRpd?.let { rpd ->
                     listOf(
                         "RPD = ($difference $unit ÷ $absoluteAverage $unit) × 100.",

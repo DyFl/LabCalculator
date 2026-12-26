@@ -65,7 +65,7 @@ object RpdCalculator {
                 "${replicate.toGroupedExactString()}| = ${difference.toGroupedExactString()}.",
             "Average = (${original.toGroupedExactString()} + " +
                 "${replicate.toGroupedExactString()}) ÷ 2 = ${average.toGroupedExactString()}.",
-            "Absolute average = |${average.toGroupedExactString()}| = " +
+            "Absolute value of the mean = |${average.toGroupedExactString()}| = " +
                 "${absoluteAverage.toGroupedExactString()}.",
             "RPD = (${difference.toGroupedExactString()} ÷ " +
                 "${absoluteAverage.toGroupedExactString()}) × 100.",

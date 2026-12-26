@@ -49,7 +49,7 @@ class ReleaseApkSmokeTest {
                 !Rect().also(it::getBoundsInScreen).isEmpty }?.let { return it }
             val direction = if (attempt < 10) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                 else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-            // The horizontal calculator tabs are also scrollable. Target the tall form.
+            // Target the form or dialog instead of a scrollable numeric field.
             nodes().filter { it.isScrollable }.maxByOrNull {
                 Rect().also(it::getBoundsInScreen).height()
             }?.performAction(direction)
@@ -124,7 +124,6 @@ class ReleaseApkSmokeTest {
     }
 
     private fun tab(label: String) {
-        click("All calculators")
         click(label)
         click("Clear all")
     }
@@ -162,19 +161,20 @@ class ReleaseApkSmokeTest {
         try {
             tab("Dilution")
             fill("Stock concentration (C₁)", "10")
-            fill("Final concentration (C₂)", "200")
+            fill("Target concentration (C₂)", "200")
             fill("Final solution volume (V₂)", "50")
+            click("Presets")
             click("Save preset")
             fill("Preset name", presetName)
             click("Save")
-            click("Clear all")
-            click("Load preset")
-            click(presetName)
             presetCreated = true
+            click("Clear all")
+            click("Presets")
+            click(presetName)
             click("Calculate")
             val instruction = "Transfer 1 mL of stock and make up to 50 mL final solution volume."
-            find(instruction)
-            copy("Preparation", instruction)
+            find("1 mL")
+            copy("Stock to transfer", "Stock: 10 PPM · Target: 200 PPB\n$instruction")
             capture("dilution-result")
             click("Copy calculation steps")
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -187,14 +187,14 @@ class ReleaseApkSmokeTest {
             for (input in listOf("10", "200", "50")) assertTrue(copiedSteps.contains(input))
 
             tab("RPD")
-            fill("Original Sample Result", "10")
-            fill("Replicate Sample Result", "12")
+            fill("Original result", "10")
+            fill("Replicate result", "12")
             click("Calculate")
             find("18.18%")
             copy("Relative Percent Difference", "18.18%")
             capture("rpd-result")
 
-            tab("Unit conversions")
+            tab("Convert")
             fill("Value to convert", "1")
             click("Calculate")
             find("1000 µg")
@@ -206,41 +206,41 @@ class ReleaseApkSmokeTest {
 
             tab("MS/MSD")
             fill("Sample dilution factor", "10")
-            fill("Final spike concentration added", "50")
-            fill("Raw diluted source-sample result", "5")
-            fill("Literal MS result", "55")
-            fill("Literal MSD result", "50")
+            fill("Added spike concentration", "50")
+            fill("Unspiked sample concentration", "5")
+            fill("Measured MS concentration", "55")
+            fill("Measured MSD concentration", "50")
             click("Calculate")
             find("50 PPB")
-            copy("Original source concentration", "50 PPB")
+            copy("Dilution-corrected sample concentration", "50 PPB")
             copy("MS recovery", "100.00%")
             copy("MSD recovery", "90.00%")
             copy("MS/MSD RPD", "9.52%")
             capture("ms-msd-result")
             click("Next sample")
-            assertEquals("", editor("Raw diluted source-sample result").text?.toString().orEmpty())
-            assertEquals("", editor("Literal MS result").text?.toString().orEmpty())
-            assertEquals("", editor("Literal MSD result").text?.toString().orEmpty())
+            assertEquals("", editor("Unspiked sample concentration").text?.toString().orEmpty())
+            assertEquals("", editor("Measured MS concentration").text?.toString().orEmpty())
+            assertEquals("", editor("Measured MSD concentration").text?.toString().orEmpty())
             assertEquals("10", editor("Sample dilution factor").text?.toString())
-            assertEquals("50", editor("Final spike concentration added").text?.toString())
+            assertEquals("50", editor("Added spike concentration").text?.toString())
 
             tab("Molarity")
-            fill("Desired Molarity", "1")
-            fill("Final Solution Volume", "1000")
-            fill("Formula Weight", "58.44")
+            fill("Target molarity", "1")
+            fill("Final solution volume", "1000")
+            fill("Molar mass", "58.44")
             click("Calculate")
             find("58.440 g")
-            copy("Required Mass", "58.440 g")
+            copy("Mass to weigh", "58.440 g")
             capture("molarity-result")
             val originalPid = shell("pidof com.dyfl.labcalculator").trim()
             shell("input keyevent 3")
-            Thread.sleep(1000)
+            Thread.sleep(2500)
             shell("am kill com.dyfl.labcalculator")
             Thread.sleep(1000)
             shell("am start -n com.dyfl.labcalculator/.MainActivity")
             find("58.440 g")
             assertNotEquals(originalPid, shell("pidof com.dyfl.labcalculator").trim())
-            assertEquals("58.44", editor("Formula Weight").text?.toString())
+            assertEquals("58.44", editor("Molar mass").text?.toString())
         } catch (error: Throwable) {
             failure = error
             throw error
@@ -248,9 +248,8 @@ class ReleaseApkSmokeTest {
             // Delete only the uniquely named preset created by this test.
             try {
                 if (presetCreated) {
-                    click("All calculators")
                     click("Dilution")
-                    click("Load preset")
+                    click("Presets")
                     click("Delete $presetName")
                     for (attempt in 0 until 30) {
                         if (nodes().none { matches(it, presetName) }) break

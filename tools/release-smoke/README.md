@@ -1,6 +1,6 @@
 # Release APK smoke check
 
-This separate test application drives the installed `com.dyfl.labcalculator` APK through Android accessibility. It bundles its own runner and Kotlin runtime, without linking to the production APK's obfuscated classes. It is separate from the 57 Compose/application regression tests and must never be uploaded as a release asset.
+This separate test application drives the installed `com.dyfl.labcalculator` APK through Android accessibility. It bundles its own runner and Kotlin runtime, without linking to the production APK's obfuscated classes. It is separate from the Compose and application regression tests and must never be uploaded as a release asset. The selectors in this checkout expect the Spectrum interface. Use the matching release tag when checking an older APK.
 
 Run on a disposable Android 9 test device/emulator. The test launches the actual main application, changes its current calculator inputs, exercises copying and a uniquely named preset, then deletes only that preset. It does not uninstall or clear application data. Do not run it against an everyday installation with inputs you need to retain. Clipboard inspection in this harness is scoped to Android 9; later Android clipboard restrictions require another approach.
 

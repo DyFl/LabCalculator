@@ -15,16 +15,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import com.dyfl.labcalculator.calculation.RpdCalculator
 import com.dyfl.labcalculator.calculation.RpdField
 import com.dyfl.labcalculator.calculation.RpdResult
 import com.dyfl.labcalculator.ui.theme.LabRelatedFieldSpacing
 import com.dyfl.labcalculator.ui.theme.LabGroupSpacing
 import com.dyfl.labcalculator.ui.theme.LabBlue
-import com.dyfl.labcalculator.ui.theme.LabError
 import com.dyfl.labcalculator.ui.theme.LabMutedText
 
 @Composable
@@ -69,13 +65,25 @@ fun RpdCalculatorScreen(modifier: Modifier = Modifier) {
     }
 
     LabScreen(modifier = modifier, onCalculate = { calculate() }) {
-        LabScreenHeading("Relative percent difference",
-            subtitle = "Use results with the same units and dilution basis.")
+        LabScreenHeading("Compare replicates",
+            subtitle = "Use results with the same units and dilution basis.") {
+            if (relativePercentDifference.isNotEmpty()) {
+                LabResultCard(label = "Relative Percent Difference", value = relativePercentDifference)
+            }
+        }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         LabInputsCard {
+            LabFormHeading("Measurements", onClear = {
+                originalResult = ""
+                replicateResult = ""
+                relativePercentDifference = ""
+                calculationStepsEncoded = ""
+                generalError = null
+                fieldErrors = emptyMap()
+            })
             RpdInput(
-                label = "Original Sample Result",
+                label = "Original result",
                 value = originalResult,
                 onValueChange = {
                     originalResult = it
@@ -87,37 +95,17 @@ fun RpdCalculatorScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.height(LabRelatedFieldSpacing))
 
             RpdInput(
-                label = "Replicate Sample Result",
+                label = "Replicate result",
                 value = replicateResult,
                 onValueChange = {
                     replicateResult = it
                     clearResultAndError(RpdField.REPLICATE_SAMPLE)
                 },
-                error = fieldErrors[RpdField.REPLICATE_SAMPLE],
+                error = fieldErrors[RpdField.REPLICATE_SAMPLE] ?: generalError,
                 imeAction = ImeAction.Done
             )
 
-            generalError?.let {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    color = LabError, style = MaterialTheme.typography.bodyMedium)
-            }
-
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-
-            LabCalculateActions(onClear = {
-                originalResult = ""
-                replicateResult = ""
-                relativePercentDifference = ""
-                calculationStepsEncoded = ""
-                generalError = null
-                fieldErrors = emptyMap()
-            })
-        }
-
-        if (relativePercentDifference.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(LabGroupSpacing))
-            LabResultCard(label = "Relative Percent Difference", value = relativePercentDifference)
+            Spacer(modifier = Modifier.height(4.dp))
         }
 
         if (calculationStepsEncoded.isNotEmpty()) {

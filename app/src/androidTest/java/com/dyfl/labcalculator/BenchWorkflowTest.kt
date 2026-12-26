@@ -43,7 +43,7 @@ class BenchWorkflowTest {
 
     private fun field(label: String) = compose.onNode(
         hasSetTextAction() and (hasText(label) or hasContentDescription(label)))
-    private fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+    private fun click(text: String) = compose.tapCalculatorControl(text)
     private fun assertEmpty(label: String) = field(label).assert(
         SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
 
@@ -53,15 +53,17 @@ class BenchWorkflowTest {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         compose.runOnIdle { clipboard.setPrimaryClip(ClipData.newPlainText("Test", "Before copying")) }
         field("Stock concentration (C₁)").performTextInput("10")
-        field("Final concentration (C₂)").performTextInput("200")
+        field("Target concentration (C₂)").performTextInput("200")
         field("Final solution volume (V₂)").performTextInput("50")
         click("Calculate")
-        compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.").assertExists()
+        compose.onNodeWithText("1 mL").assertExists()
+        compose.onNodeWithText("Bring to 50 mL total volume, including the stock.", substring = true).assertExists()
         compose.onNodeWithText("Exact stock transfer", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("Copy Preparation")
+        compose.onNodeWithContentDescription("Copy Stock to transfer")
             .performScrollTo().performClick()
         compose.waitUntil {
-            clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "Transfer 1 mL of stock and make up to 50 mL final solution volume."
+            clipboard.primaryClip?.getItemAt(0)?.text?.toString() ==
+                "Stock: 10 PPM · Target: 200 PPB\nTransfer 1 mL of stock and make up to 50 mL final solution volume."
         }
         click("Calculation Steps")
         compose.onNodeWithText("Exact stock transfer", substring = true).assertExists()
@@ -71,10 +73,11 @@ class BenchWorkflowTest {
     fun savedDilutionRecipeLoadsInputsAndRequiresFreshCalculation() {
         app()
         field("Stock concentration (C₁)").performTextInput("10")
-        field("Final concentration (C₂)").performTextInput("200")
+        field("Target concentration (C₂)").performTextInput("200")
         field("Final solution volume (V₂)").performTextInput("50")
         click("Calculate")
-        click("Save preset")
+        click("Presets")
+        compose.onNodeWithText("Save preset").performClick()
         compose.onNodeWithText("Save concentrations and final volume as a preparation recipe.").assertExists()
         field("Preset name").performTextInput("Daily standard")
         compose.onNodeWithText("Save").performClick()
@@ -82,14 +85,14 @@ class BenchWorkflowTest {
         compose.waitUntil { compose.onAllNodesWithText("Preset name").fetchSemanticsNodes().isEmpty() }
         compose.waitForIdle()
         click("Clear all")
-        click("Load preset")
+        click("Presets")
         compose.onNodeWithText("Daily standard").performClick()
         field("Stock concentration (C₁)").assertTextContains("10")
-        field("Final concentration (C₂)").assertTextContains("200")
+        field("Target concentration (C₂)").assertTextContains("200")
         field("Final solution volume (V₂)").assertTextContains("50")
-        compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.").assertDoesNotExist()
+        compose.onNodeWithText("1 mL").assertDoesNotExist()
         click("Calculate")
-        compose.onNodeWithText("Transfer 1 mL of stock and make up to 50 mL final solution volume.").assertExists()
+        compose.onNodeWithText("1 mL").assertExists()
     }
 
     @Test
@@ -97,24 +100,24 @@ class BenchWorkflowTest {
         store.save("Metals daily", PresetSettings.MsMsd("10", "50", ConcentrationUnit.PPM))
         app()
         click("MS/MSD")
-        click("Load preset")
+        click("Presets")
         compose.onNodeWithText("Metals daily").performClick()
-        field("Raw diluted source-sample result").performTextInput("5")
-        field("Literal MS result").performTextInput("55")
-        field("Literal MSD result").performTextInput("50")
+        field("Unspiked sample concentration").performTextInput("5")
+        field("Measured MS concentration").performTextInput("55")
+        field("Measured MSD concentration").performTextInput("50")
         click("Calculate")
         compose.onNodeWithText("50 PPM").assertExists()
         click("Next sample")
-        assertEmpty("Raw diluted source-sample result")
-        assertEmpty("Literal MS result")
-        assertEmpty("Literal MSD result")
+        assertEmpty("Unspiked sample concentration")
+        assertEmpty("Measured MS concentration")
+        assertEmpty("Measured MSD concentration")
         field("Sample dilution factor").assertTextContains("10")
-        field("Final spike concentration added").assertTextContains("50")
+        field("Added spike concentration").assertTextContains("50")
         compose.onNodeWithText("50 PPM").assertDoesNotExist()
-        field("Literal MS result").performTextInput("1")
-        click("Load preset")
+        field("Measured MS concentration").performTextInput("1")
+        click("Presets")
         compose.onNodeWithText("Metals daily").performClick()
-        assertEmpty("Literal MS result")
+        assertEmpty("Measured MS concentration")
         assertEquals("10", (store.load(PresetKind.MS_MSD).presets.single().settings as PresetSettings.MsMsd).dilutionFactor)
     }
 
@@ -122,17 +125,17 @@ class BenchWorkflowTest {
     fun undefinedRpdKeepsOtherResultsAndClearsOnEdit() {
         app()
         click("MS/MSD")
-        field("Raw diluted source-sample result").performTextInput("5")
+        field("Unspiked sample concentration").performTextInput("5")
         field("Sample dilution factor").performTextReplacement("10")
-        field("Final spike concentration added").performTextInput("50")
-        field("Literal MS result").performTextInput("0")
-        field("Literal MSD result").performTextInput("0")
+        field("Added spike concentration").performTextInput("50")
+        field("Measured MS concentration").performTextInput("0")
+        field("Measured MSD concentration").performTextInput("0")
         click("Calculate")
         compose.onNodeWithText("50 PPB").assertExists()
         compose.onAllNodesWithText("-10.00%").assertCountEquals(2)
         compose.onNodeWithText("Undefined").assertExists()
         compose.onNodeWithContentDescription("Copy MS/MSD RPD").assertIsNotEnabled()
-        field("Literal MSD result").performTextReplacement("1")
+        field("Measured MSD concentration").performTextReplacement("1")
         compose.onNodeWithText("Undefined").assertDoesNotExist()
         compose.onNodeWithText("50 PPB").assertDoesNotExist()
     }

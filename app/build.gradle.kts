@@ -13,13 +13,22 @@ android {
         applicationId = "com.dyfl.labcalculator"
         minSdk = 24
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1.0"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+        versionCode = 5
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        getByName("debug") {
+            // Opt in to testing beside an existing install without touching its presets.
+            if (providers.gradleProperty("spectrumPreview").orNull == "true") {
+                applicationIdSuffix = ".spectrum"
+                manifestPlaceholders["appLabel"] = "Lab Calculator · Spectrum"
+                versionNameSuffix = "-spectrum"
+            }
+        }
         release {
             isDebuggable = false
             // Retain the historical local signing key so existing previews can update.
